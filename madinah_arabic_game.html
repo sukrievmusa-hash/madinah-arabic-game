@@ -535,7 +535,19 @@ function opts(t,n=4,base=null){ // варианты ответа — тольк�
   const seenAr=new Set([strip(t.ar)]),seenRu=new Set([t.ru]),b=[];
   for(const w of shuffle(base||POOL())){if(seenAr.has(strip(w.ar))||seenRu.has(w.ru))continue;seenAr.add(strip(w.ar));seenRu.add(w.ru);b.push(w)}
   return shuffle([t,...b.slice(0,n-1)])}
-function grade(w,ok){S.box[w.ar]=ok?Math.min((S.box[w.ar]||0)+1,5):0;if(ok){S.xp+=10;S.streak++;S.best=Math.max(S.best,S.streak)}else S.streak=0;save()}
+function grade(w,ok){S.box[w.ar]=ok?Math.min((S.box[w.ar]||0)+1,5):0;if(ok){S.xp+=10;S.streak++;S.best=Math.max(S.best,S.streak)}else S.streak=0;save();
+  // урок целиком: ошибочное слово ещё раз в конце занятия (один раз)
+  if(!ok&&R&&R.queue&&!R.fin&&R.queue.includes(w)&&!R.again.has(w.ar)){const md=modeFor(w,null,R.wm);if(md){R.again.add(w.ar);R.queue.push(w);R.mix.push(md);R.n++}}}
+// Урок целиком: каждое слово урока — одно задание. В больших уроках — по QCHUNK слов, сначала невыученные.
+const QMAX=25,QCHUNK=12;
+const wholeLes=()=>!!S.les&&S.les!==VOL3_ALL;
+function lesQueue(){const p=shuffle(POOL());if(p.length<=QMAX)return p;
+  const k=w=>Math.min(S.box[w.ar]||0,4);return p.sort((a,b)=>k(a)-k(b)).slice(0,QCHUNK)}
+const okBuild=w=>{const n=strip(w.ar).length;return n>=3&&n<=7&&!/\s/.test(w.ar)};
+const fitMode=(m,w)=>m==='match'?false:['pic','listen','say'].includes(m)?!!w.img:m==='phrase'?PHR().includes(w):m==='build'?okBuild(w):m==='trans'||m==='rtrans'?!!w.ru:true;
+function modeFor(w,pref,list){const c=list.filter(m=>fitMode(m,w));return c.includes(pref)?pref:c.length?c[Math.random()*c.length|0]:null}
+const lesWordsN=les=>WORDS.filter(w=>!w.hide&&(w.les===les||(w.x&&w.x.includes(les)))).length;
+const roundTxt=n=>n<=QMAX?`все ${sl(n)} урока`:`по ${QCHUNK} слов · сначала новые`;
 const ru=w=>S.ru&&w.ru?` <span class="tr">· ${w.ru}</span>`:'';
 const img=w=>w.img?`<img src="${w.img}" alt="">`:`<span class="nopic">${w.ru||''}</span>`;
 
@@ -800,7 +812,7 @@ function home(){stopAyah();
   ${pool.length?`<div class="prog"><i style="width:${m/pool.length*100}%"></i></div>
   <div class="lest">Выучено ${m} из ${pool.length}</div>`:`<div class="lest">${isV4()?'Грамматика третьей книги: формы слов и аяты':''}</div>`}
   <button class="start main" id="vids"><b>🎬 Видеоуроки курса</b><span>${vAll()} ${plUrok(vAll())} с устазом Абдуллахом</span></button>
-  <button class="grp vgo${live?'':' off'}" id="go"${live?'':' disabled'}><span class="e">▶</span><span class="gt"><b>Заниматься</b><small>${live?`10 заданий${S.les?` · ${lesLabel(S.les).toLowerCase()}`:''}`:'в этом уроке пока нет заданий'}</small></span></button>
+  <button class="grp vgo${live?'':' off'}" id="go"${live?'':' disabled'}><span class="e">▶</span><span class="gt"><b>Заниматься</b><small>${live?(wholeLes()&&pool.length?`${roundTxt(pool.length)} · ${lesLabel(S.les).toLowerCase()}`:`10 заданий${S.les?` · ${lesLabel(S.les).toLowerCase()}`:''}`):'в этом уроке пока нет заданий'}</small></span></button>
   ${AYAT.some(x=>x.les===S.les)?`<button class="grp vgo" id="ayb" style="margin-top:8px"><span class="e">📖</span><span class="gt"><b>Аяты урока</b><small>${AYAT.filter(x=>x.les===S.les).length} · из учебника</small></span></button>`:''}
   <details class="hd" id="hmore"><summary>Другие занятия</summary><div class="hdb">
   <div class="groups">${GROUPS.map(g=>{const n=liveModes(g.m).length;
@@ -1125,19 +1137,21 @@ const v3Part=v=>v.cfg.k===3?[0,1,2,0,1,2][[1,2,3,4,5].includes(v.n)?v.n:0]||0:0;
 const v3Topic=n=>((LESSONS[n-1]||{}).t||'').split(/[;:]/)[0].trim();
 const vTitle=v=>v.cfg.k===4?`Урок ${v.les-54} · ${v3Topic(v.les)}`:v.cfg.k===3?`Урок ${v.les-54}${v3Part(v)?` · часть ${v3Part(v)}`:''} · ${v3Topic(v.les)}`:`Урок ${v.n} · ${v.les&&LESSONS[v.les-1]?LESSONS[v.les-1].t:'Общее повторение'}`;
 const vSmall=v=>v.cfg.k>=3?(vHasTasks(v)?`Задания: том ${v.cfg.k} · урок ${v.les-54}`:'Только видео'+(AYAT.some(x=>x.les===v.les)?' · есть аяты урока':'')):v.cfg.k===1?(v.les?(v.les<=10?'Книга 1':'Книга 2'):'Обе книги'):(vHasTasks(v)?`Задания: том 2 · урок ${v.n}`:'Только видео');
+const vBestP=s=>s.bestP!=null?s.bestP:s.best!=null?s.best*10:0;
+const vBestT=s=>s.bestP!=null?s.bestP+'%':s.best!=null?s.best+'/10':null;
 function vSet(n,o){S.vid=S.vid||{};S.vid[n]={...vState(n),...o};save()}
 function ytStop(){if(ytPlayer){try{ytPlayer.destroy()}catch(e){}ytPlayer=null}}
 let vTab=1;
 function videos(tab){
   setKeys(null);R=null;ytStop();if([1,2,3,4].includes(tab))vTab=tab;const cfg=VT[vTab-1];setTimeout(()=>plBoot(cfg),300);
   const ids=Array.from({length:cfg.total},(_,i)=>cfg.base+i+1);
-  const done=ids.filter(id=>vState(id).best>=7).length;
+  const done=ids.filter(id=>vBestP(vState(id))>=70).length;
   app.innerHTML=`<div class="top"><button class="back" id="bk">← Назад</button></div>
   <h1>🎬 Видеоуроки</h1><p class="sub">Посмотрите урок, потом сделайте задания.</p>
   <div class="vsort vtabs" role="tablist">${VT.map(c=>`<button role="tab" data-t="${c.k}" class="${c.k===vTab?'on':''}" aria-selected="${c.k===vTab}">Том ${c.k}<small>${c.total} ${c.k>=3?'видео':c.total%10===1&&c.total%100!==11?'урок':'урока'}</small></button>`).join('')}</div>
   <div class="lest">Пройдено ${done} из ${cfg.total}</div>
   <div class="vlist">${ids.map(id=>{const v=vidOf(id),s=vState(id);
-    const st=s.best!=null?`<span class="vchip ok">★ ${s.best}/10</span>`:s.seen?'<span class="vchip">просмотрено</span>':'';
+    const st=vBestT(s)?`<span class="vchip ok">★ ${vBestT(s)}</span>`:s.seen?'<span class="vchip">просмотрено</span>':'';
     return `<button class="vrow" data-n="${id}"><span class="vn">${v.n}</span>
       <span class="vt2"><b>${vTitle(v)}</b><small>${vSmall(v)}</small></span>${st}</button>`}).join('')}</div>`;
   $('#bk').onclick=home;
@@ -1154,7 +1168,7 @@ function video(id){
   <h1 id="vtitle">${vTitle(v)}</h1>
   <div class="vframe" id="vbox"></div>
   <div class="vact">
-    ${tasks?`<button class="start" id="vq"><b>✍️ Задания по уроку</b><span>10 заданий · ${where}${s.best!=null?` · лучший результат ${s.best}/10`:''}</span></button>`:''}
+    ${tasks?`<button class="start" id="vq"><b>✍️ Задания по уроку</b><span>${!v.les?'10 заданий':lesWordsN(v.les)?roundTxt(lesWordsN(v.les)):'формы слов'} · ${where}${vBestT(s)?` · лучший результат ${vBestT(s)}`:''}</span></button>`:''}
     ${cfg.k>=3&&AYAT.some(x=>x.les===v.les)?`<button class="btn ghost sm" id="vay">📖 Аяты урока</button>`:''}
     <a class="btn ghost sm" id="vyt" href="${yt}" target="_blank" rel="noopener">▶ Открыть на YouTube</a>
   </div>
@@ -1175,6 +1189,12 @@ function start(m){if(m==='vocab')return vocab();
     if(!ids.length)return home();
     const rank=id=>['pic','listen','match'].includes(id)?0:1;
     const wm=ids.filter(id=>!id.startsWith('g_')).sort((a,b)=>rank(a)-rank(b)),gm=ids.filter(id=>id.startsWith('g_'));
+    const wm2=wm.filter(id=>id!=='match');
+    if(wholeLes()&&wm2.length){const q=lesQueue(),seq=[],qq=[];
+      q.forEach((w,i)=>{const md=modeFor(w,wm2[i%wm2.length],wm2);if(md){seq.push(md);qq.push(w)}});
+      if(qq.length){const ng=gm.length?Math.min(gm.length*2,Math.max(1,Math.round(qq.length/5))):0;
+        for(let j=ng-1;j>=0;j--)seq.splice(Math.round((j+1)*qq.length/(ng+1)),0,gm[j%gm.length]);
+        R={m:seq[0],startId:'mix',mix:seq,i:0,n:seq.length,qs:[],intros:0,queue:qq,qi:0,again:new Set(),wm:wm2};return render()}}
     let ng=wm.length?Math.round(10*gm.length/ids.length):10;
     if(!S.les&&mastered()<20)ng=Math.min(ng,2);
     const seq=[...Array.from({length:10-ng},(_,i)=>wm[i%wm.length]),...Array.from({length:ng},(_,i)=>gm[i%gm.length])];
@@ -1190,16 +1210,17 @@ function updNav(){const q=R.qs[R.i];$('#pv').disabled=R.i===0;$('#nq').disabled=
 const recent=()=>R.qs.slice(-3).flatMap(q=>q.t?[q.t.ar]:q.set?q.set.map(w=>w.ar):[]);
 function make(m){
   if(GRAM[m.replace('g_','')]&&m.startsWith('g_'))return Object.assign(GRAM[m.slice(2)].make(),{ans:null,ok:false});
+  const qt=R&&R.queue&&m!=='match'&&R.qi<R.queue.length?R.queue[R.qi++]:null;
   const needPic=['pic','listen','match','phrase','say'].includes(m);
   const base=m==='phrase'?PHR():needPic?PICS():POOL();
   if(m==='match'){const set=pick(5,recent(),base);return{set,L:shuffle(set),P:shuffle(set),done:false,err:0,ok:false}}
   if(m==='build'){const ok=w=>{const n=strip(w.ar).length;return n>=3&&n<=7&&!/\s/.test(w.ar)};
     let pool=base.filter(w=>ok(w)&&!recent().includes(w.ar));
     if(!pool.length)pool=base.filter(ok);
-    const t=pool[Math.random()*pool.length|0];
+    const t=qt||pool[Math.random()*pool.length|0];
     const L=[...strip(t.ar)];let sh=shuffle(L);for(let k=0;k<10&&sh.join('')===L.join('');k++)sh=shuffle(L);
     return{t,L,sh,built:[],hint:false,done:false,ok:false}}
-  const t=pick(1,recent(),base)[0];
+  const t=qt||pick(1,recent(),base)[0];
   if(m==='cards')return{t,revealed:false,rated:null,ok:false};
   return{t,o:opts(t,4,needPic?base:null),ans:null,ok:false};
 }
@@ -1411,13 +1432,13 @@ function finish(){
   items.sort((a,b)=>b.miss-a.miss);const shown=items.slice(0,8),hasQ=shown.some(x=>QLINK[x.w.ar]);
   app.innerHTML=`<div class="end"><div class="stars">${'★'.repeat(s)}<span style="opacity:.25">${'★'.repeat(3-s)}</span></div>
   <div class="ar">${s===3?'مَا شَاءَ اللّٰه':s===2?'جَيِّد':'حَاوِلْ مَرَّةً أُخْرَى'}</div>
-  <h1>${R.ok} из ${N}</h1><p class="sub">Трудные слова попадутся ещё раз.</p>
-  <div class="row"><button class="btn" id="ag">${N===10?'Ещё 10 заданий':'Ещё раз'}</button><button class="btn ghost" id="hm">В меню</button></div>
+  <h1>${R.ok} из ${N}</h1><p class="sub">${R.queue?(()=>{const p=POOL(),k=p.filter(w=>(S.box[w.ar]||0)>=4).length;return `В уроке выучено ${k} из ${sl(p.length)}.${R.again.size?' Ошибки уже повторили в конце.':''}`})():'Трудные слова попадутся ещё раз.'}</p>
+  <div class="row"><button class="btn" id="ag">${R.queue?(POOL().length>QMAX?'Следующие слова':'Пройти урок ещё раз'):N===10?'Ещё 10 заданий':'Ещё раз'}</button><button class="btn ghost" id="hm">В меню</button></div>
   ${shown.length?`<div class="endw" lang="ru"><div class="q">Слова этого занятия</div><div class="vg">${shown.map((x,i)=>`<button class="vc show${x.miss?' miss':''}" data-k="${i}">${x.w.ru!==undefined?`<div class="vp">${img(x.w)}</div>`:''}<div class="${x.w.ru!==undefined?'vw':'gph'} ar">${x.say}</div></button>`).join('')}</div>
   <p class="endnote">Нажмите на слово — послушайте ещё раз.${shown.some(x=>x.miss)?' Ошибки повторим в следующий раз.':''}</p>${hasQ?'<p class="endnote">۞ Сегодня вы узнали слово из первого откровения.</p>':''}</div>`:''}</div>`;
   $$('.endw .vc').forEach(c=>c.onclick=()=>speak(shown[+c.dataset.k].say));
   const m=R.startId||R.m;$('#ag').onclick=()=>start(m);$('#hm').onclick=home;
-  if(R.video){const n=R.video;vSet(n,{best:Math.max(vState(n).best||0,R.ok)});
+  if(R.video){const n=R.video;vSet(n,{bestP:Math.max(vBestP(vState(n)),Math.round(R.ok/N*100))});
     $('#ag').onclick=()=>{start('mix');R.video=n};$('#hm').textContent='К видеоуроку';$('#hm').onclick=()=>video(n)}
 }
 save();home();
