@@ -809,7 +809,7 @@ function setKeys(f){if(keyH)document.removeEventListener('keydown',keyH);
   keyH=e=>{if(R&&R.qs&&!R.fin){if(e.key==='ArrowLeft'&&R.i>0){go(-1);return}if(e.key==='ArrowRight'&&answered(R.qs[R.i])){go(1);return}}f&&f(e)};
   document.addEventListener('keydown',keyH)}
 
-const dF=f=>f.startsWith('мн. ч. ')?`мн. ч. <bdi class="ar" dir="rtl">${f.slice(7)}</bdi>`:`<bdi class="ar" dir="rtl">${f}</bdi>`;
+const dF=f=>f.startsWith('мн. ч. ')?`мн. ч. <bdi class="ar" dir="rtl" style="font-size:1.4em;line-height:1.9">${f.slice(7)}</bdi>`:`<bdi class="ar" dir="rtl" style="font-size:1.4em;line-height:1.9">${f}</bdi>`;
 function dLearned(l){return l.filter(w=>(S.box[w.ar]||0)>=4).length}
 let dTab=1;
 function dict(v){setKeys(null);R=null;DMODE=null;if(v)dTab=v;const V=DICTV.find(x=>x.k===dTab),all=dPool(dTab,0);
@@ -827,7 +827,7 @@ function dictLes(v,n){setKeys(null);R=null;DMODE=null;if(!n)return dict(v);const
   app.innerHTML=`<div class="top"><button class="back" id="bk">← К урокам</button><span class="cnt">${V.t} · урок ${n}</span></div>
   <h1>Урок ${n}</h1><div class="lest">Выучено ${dLearned(l)} из ${l.length}</div>
   <button class="start" id="dgo"><b>✍️ Учить слова урока</b><span>${roundTxt(l.length)}</span></button>
-  <div class="vlist">${l.map((w,i)=>`<button class="vrow dw" data-i="${i}"><span class="vt2"><b class="ar" style="font-size:1.35em;line-height:1.9">${w.ar}</b><small>${w.ru}${w.f?` · ${dF(w.f)}`:''}</small></span>${(S.box[w.ar]||0)>=4?'<span class="vchip ok">✓</span>':''}<span class="vchip">🔊</span></button>`).join('')}</div>`;
+  <div class="vlist">${l.map((w,i)=>`<button class="vrow dw" data-i="${i}"><span class="vt2"><b class="ar" style="font-size:1.9em;line-height:1.9">${w.ar}</b><small>${w.ru}${w.f?` · ${dF(w.f)}`:''}</small></span>${(S.box[w.ar]||0)>=4?'<span class="vchip ok">✓</span>':''}<span class="vchip">🔊</span></button>`).join('')}</div>`;
   $('#bk').onclick=()=>dict(v);$('#dgo').onclick=()=>{DMODE={v,les:n};start('dmix')};
   $$('.dw').forEach(b=>b.onclick=()=>speak(l[+b.dataset.i].ar))}
 function home(){stopAyah();DMODE=null;
