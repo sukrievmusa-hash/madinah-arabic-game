@@ -479,7 +479,7 @@ LESSONS.push(
  {n:53,t:"Глагол в двойственном числе"},
  {n:54,t:"Определение и согласование"});
 const VOL3_ALL=100; // S.les=100 — все уроки тома 3
-const lesLabel=n=>n===VOL3_ALL?'Том 3':n<=10?`Урок ${n}`:n<=23?`Книга 2 · урок ${n-10}`:`Том 3 · урок ${n-23}`;
+const lesLabel=n=>n===VOL3_ALL?'Том 3':n<=10?`Урок ${n}`:n<=23?`Книга 2 · урок ${n-10}`:`Том 2 · урок ${n-23}`;
 const lesTitle=n=>n===VOL3_ALL?'все уроки':((LESSONS[n-1]||{}).t||'');
 // «Все уроки» — книги 1–2 (как раньше); том 3 выбирается отдельно
 const inLes=w=>S.les===VOL3_ALL?w.vol===3:!S.les?w.vol!==3:(w.les===S.les||(w.x&&w.x.includes(S.les)));
@@ -488,7 +488,7 @@ const lesOk=n=>n<=23||WORDS.filter(w=>w.les===n).length>=2;
 const lesOptions=()=>`<option value="0"${S.les?'':' selected'}>Все уроки</option>
     <optgroup label="Книга 1">${LESSONS.filter(l=>l.n<=10).map(l=>`<option value="${l.n}"${S.les===l.n?' selected':''}>Урок ${l.n} · ${l.t}</option>`).join('')}</optgroup>
     <optgroup label="Книга 2">${LESSONS.filter(l=>l.n>10&&l.n<=23).map(l=>`<option value="${l.n}"${S.les===l.n?' selected':''}>Урок ${l.n-10} · ${l.t}</option>`).join('')}</optgroup>
-    <optgroup label="Том 3 · оригинальная книга 2"><option value="${VOL3_ALL}"${S.les===VOL3_ALL?' selected':''}>Том 3 · все уроки</option>${LESSONS.filter(l=>l.n>23&&lesOk(l.n)).map(l=>`<option value="${l.n}"${S.les===l.n?' selected':''}>Том 3 · урок ${l.n-23} · ${l.t}</option>`).join('')}</optgroup>`;
+    <optgroup label="Том 2 (вторая книга курса)"><option value="${VOL3_ALL}"${S.les===VOL3_ALL?' selected':''}>Том 2 · все уроки</option>${LESSONS.filter(l=>l.n>23&&lesOk(l.n)).map(l=>`<option value="${l.n}"${S.les===l.n?' selected':''}>Том 2 · урок ${l.n-23} · ${l.t}</option>`).join('')}</optgroup>`;
 const sl=n=>{const a=n%100,b=n%10;return n+(a>=11&&a<=14?' слов':b===1?' слово':b>=2&&b<=4?' слова':' слов')};
 const POOL=()=>WORDS.filter(inLes);              // в уроке — только его слова
 const PICS=()=>POOL().filter(w=>w.img);
@@ -745,7 +745,7 @@ function home(){stopAyah();
     <select id="lessel">${lesOptions()}</select></label>
   <div class="prog"><i style="width:${pool.length?m/pool.length*100:0}%"></i></div>
   <div class="lest">Выучено ${m} из ${pool.length}</div>
-  <button class="start main" id="vids"><b>🎬 Видеоуроки курса</b><span>${VIDEO_TOTAL} урока с устазом Абдуллахом</span></button>
+  <button class="start main" id="vids"><b>🎬 Видеоуроки курса</b><span>${VIDEO_TOTAL} + ${VT[1].total} урок с устазом Абдуллахом</span></button>
   <button class="grp vgo" id="go"><span class="e">▶</span><span class="gt"><b>Заниматься</b><small>10 заданий${S.les?` · ${lesLabel(S.les).toLowerCase()}`:''}</small></span></button>
   <details class="hd" id="hmore"><summary>Другие занятия</summary><div class="hdb">
   <div class="groups">${GROUPS.map(g=>{const n=liveModes(g.m).length;
@@ -966,10 +966,22 @@ const VIDEOS=[
  {n:3,id:'LE48ajceOis',t:'3 УРОК. МЕДИНСКИЙ КУРС 1 ТОМ || Устаз Абдуллах',les:3}
 ];
 const VIDEO_TOTAL=24;
-const PL_IDS=()=>{try{return JSON.parse(localStorage.getItem('madinah_pl')||'{}')}catch(e){return{}}};
-function plSave(o){try{localStorage.setItem('madinah_pl',JSON.stringify({...PL_IDS(),...o}))}catch(e){}}
-const vidOf=n=>{const c=PL_IDS(),fromPl={},lm=c.map&&c.map[n]?{id:c.map[n]}:{},tt=c.t&&c.t[n]?{t:c.t[n]}:{};
-  return Object.assign({n,id:null,t:n===24?'24 урок · Общее повторение':`${n} урок`,les:n===24?0:n},fromPl,lm,tt,VIDEOS.find(v=>v.n===n)||{})};
+// Два плейлиста устаза Абдуллаха. Видео второго плейлиста получают внутренний номер 100+n (ключи S.vid и R.video),
+// чтобы прогресс тома 1 (номера 1–24) остался как был. Кэш кодов: madinah_pl (том 1, формат прежний) и madinah_pl2.
+const PLAYLIST2='PLI-lrBcF7x10vIC6sM-Q4HHWFNdtEbYfu';
+const VT=[{k:1,list:PLAYLIST,total:VIDEO_TOTAL,key:'madinah_pl',base:0},
+          {k:2,list:PLAYLIST2,total:31,key:'madinah_pl2',base:100}];
+const vCfg=id=>id>100?VT[1]:VT[0];
+const PL_IDS=(cfg=VT[0])=>{try{return JSON.parse(localStorage.getItem(cfg.key)||'{}')||{}}catch(e){return{}}};
+function plSave(o,cfg=VT[0]){try{localStorage.setItem(cfg.key,JSON.stringify({...PL_IDS(cfg),...o}))}catch(e){}}
+const vidOf=id=>{const cfg=vCfg(id),n=id-cfg.base,c=PL_IDS(cfg);
+  let les=cfg.k===1?(n===24?0:n):23+n;
+  let vid=c.map&&c.map[n]?c.map[n]:null;
+  if(!vid&&c.scanned&&c.ids&&c.ids[n-1]&&!Object.values(c.map||{}).includes(c.ids[n-1]))vid=c.ids[n-1]; // по названию не нашли — по месту в плейлисте
+  const o={id:vid,vid:id,n,cfg,les,t:c.t&&c.t[n]?c.t[n]:`${n} урок`};
+  if(cfg.k===1)Object.assign(o,VIDEOS.find(v=>v.n===n)||{},{vid:id,n,cfg});
+  return o};
+const vHasTasks=v=>v.cfg.k===1?true:lesOk(v.les)&&WORDS.some(w=>w.les===v.les);
 // YouTube IFrame API: плейлист сам отдаёт коды всех 24 видео
 let ytReady=null;
 function ytApi(){if(ytReady)return ytReady;
@@ -979,95 +991,102 @@ function ytApi(){if(ytReady)return ytReady;
     setTimeout(()=>no(new Error('timeout')),12000)});
   return ytReady}
 let ytPlayer=null;const ytFix={};
-function ytMount(n){
+const TITLE_N=/(\d+)\s*[-–.]?\s*(?:УРОК|урок|Урок)/;
+function ytMount(id){
   const box=$('#vbox');if(!box)return;
   if(ytPlayer){try{ytPlayer.destroy()}catch(e){}ytPlayer=null}
   box.innerHTML='<div id="vplayer"></div>';
-  const v=vidOf(n);
-  if(!v.id){box.innerHTML='<div class="vsoon">Подбираю видео этого урока по названию… Вернитесь к списку, подождите несколько секунд и откройте урок снова. Задания уже готовы.</div>';plBoot();return}
-  const fail=()=>{if(!$('#vbox'))return;$('#vbox').innerHTML=`<div class="vsoon">Видео не загрузилось здесь — откройте его на YouTube кнопкой ниже. Задания уже готовы.</div>`};
+  const v=vidOf(id),cfg=v.cfg,n=v.n;
+  if(!v.id){box.innerHTML='<div class="vsoon">Подбираю видео этого урока… Вернитесь к списку, подождите несколько секунд и откройте урок снова. Или откройте его на YouTube кнопкой ниже.</div>';plBoot(cfg);return}
+  const fail=()=>{if(!$('#vbox'))return;$('#vbox').innerHTML=`<div class="vsoon">Видео не загрузилось здесь — откройте его на YouTube кнопкой ниже.${vHasTasks(v)?' Задания уже готовы.':''}</div>`};
   ytApi().then(()=>{
     if(!$('#vplayer'))return;
     const pv={rel:0,playsinline:1,modestbranding:1};
     ytPlayer=new YT.Player('vplayer',{host:'https://www.youtube-nocookie.com',width:'100%',height:'100%',
-      videoId:v.id||undefined,playerVars:v.id?pv:{...pv,listType:'playlist',list:PLAYLIST},
+      videoId:v.id,playerVars:pv,
       events:{
-        onReady:e=>{if(!v.id)e.target.cuePlaylist({listType:'playlist',list:PLAYLIST,index:n-1})},
         onStateChange:e=>{try{
           const pl=e.target.getPlaylist&&e.target.getPlaylist();
-          if(pl&&pl.length)plSave({ids:pl});
+          if(pl&&pl.length)plSave({ids:pl},cfg);
           const d=e.target.getVideoData&&e.target.getVideoData();
-          if(d&&d.title){const c=PL_IDS(),m=d.title.match(/(\d+)\s*[-–]?\s*(?:УРОК|урок|Урок)/),k=m?+m[1]:n;
-            if(m&&d.video_id)plSave({map:{...(c.map||{}),[k]:d.video_id}});
-            plSave({t:{...(c.t||{}),[k]:d.title}});
-            if(k!==n&&!ytFix[n]){ytFix[n]=1;const w=vidOf(n);if(w.id&&w.id!==d.video_id){ytMount(n);return}}
-}
+          if(d&&d.title){const c=PL_IDS(cfg),m=d.title.match(TITLE_N),k=m?+m[1]:n;
+            if(m&&d.video_id)plSave({map:{...(c.map||{}),[k]:d.video_id}},cfg);
+            plSave({t:{...(PL_IDS(cfg).t||{}),[k]:d.title}},cfg);
+            if(k!==n&&!ytFix[id]){ytFix[id]=1;const w=vidOf(id);if(w.id&&w.id!==d.video_id){ytMount(id);return}}}
         }catch(err){}},
         onError:fail}});
   }).catch(fail);
 }
 // Названия всех видео плейлиста (oEmbed) → номер урока берётся из названия, а не из позиции
-let plScan=false;
-async function plLearn(ids){
-  if(plScan||!ids||!ids.length)return;plScan=true;
+const plScan={};
+async function plLearn(ids,cfg=VT[0]){
+  if(plScan[cfg.key]||!ids||!ids.length)return;plScan[cfg.key]=true;
   try{
-    const c=PL_IDS(),map={...(c.map||{})},t={...(c.t||{})};
+    const c=PL_IDS(cfg),map={...(c.map||{})},t={...(c.t||{})};
     const known=new Set(Object.values(map));
     await Promise.all(ids.filter(id=>!known.has(id)).map(async id=>{
       try{
         const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id));
         if(!r.ok)return;const j=await r.json();
-        const m=(j.title||'').match(/(\d+)\s*[-–]?\s*(?:УРОК|урок|Урок)/);
+        const m=(j.title||'').match(TITLE_N);
         if(m){map[+m[1]]=id;t[+m[1]]=j.title}
       }catch(e){}}));
-    plSave({map,t});
+    plSave({map,t,scanned:true},cfg);
     if($('.vlist'))videos();
   }catch(e){}
-  plScan=false}
+  plScan[cfg.key]=false}
 // скрытый плеер, чтобы получить список кодов плейлиста, если он ещё не известен
-function plBoot(){
-  const c=PL_IDS();
-  if(c.ids&&c.ids.length){plLearn(c.ids);return}
-  const d=document.createElement('div');d.id='plboot';d.style.cssText='position:absolute;left:-9999px;width:10px;height:10px';document.body.appendChild(d);
-  ytApi().then(()=>{const pl=new YT.Player('plboot',{host:'https://www.youtube-nocookie.com',width:'10',height:'10',
-    playerVars:{listType:'playlist',list:PLAYLIST},
+function plBoot(cfg=VT[0]){
+  const c=PL_IDS(cfg);
+  if(c.ids&&c.ids.length){if(!c.scanned)plLearn(c.ids,cfg);return}
+  const bid='plboot'+cfg.k;if(document.getElementById(bid))return;
+  const d=document.createElement('div');d.id=bid;d.style.cssText='position:absolute;left:-9999px;width:10px;height:10px';document.body.appendChild(d);
+  ytApi().then(()=>{const pl=new YT.Player(bid,{host:'https://www.youtube-nocookie.com',width:'10',height:'10',
+    playerVars:{listType:'playlist',list:cfg.list},
     events:{onReady:e=>{let n=0;const t=setInterval(()=>{let ids=[];try{ids=e.target.getPlaylist()||[]}catch(x){}
-      if(ids.length||++n>20){clearInterval(t);if(ids.length){plSave({ids});plLearn(ids)}try{pl.destroy()}catch(x){}d.remove()}},500)}}})}).catch(()=>{d.remove()})}
+      if(ids.length||++n>20){clearInterval(t);if(ids.length){plSave({ids},cfg);plLearn(ids,cfg)}try{pl.destroy()}catch(x){}d.remove()}},500)}}})}).catch(()=>{d.remove();const b=$('#vbox');if(b&&/Подбираю/.test(b.textContent))b.innerHTML='<div class="vsoon">Видео не загрузилось — нет связи с YouTube. Откройте урок на YouTube кнопкой ниже.</div>'})}
 const vState=n=>(S.vid||{})[n]||{};
 const vTitle=v=>`Урок ${v.n} · ${v.les&&LESSONS[v.les-1]?LESSONS[v.les-1].t:'Общее повторение'}`;
+const vSmall=v=>v.cfg.k===1?(v.les?(v.les<=10?'Книга 1':'Книга 2'):'Обе книги'):(vHasTasks(v)?`Задания: том 2 · урок ${v.n}`:'Только видео');
 function vSet(n,o){S.vid=S.vid||{};S.vid[n]={...vState(n),...o};save()}
 function ytStop(){if(ytPlayer){try{ytPlayer.destroy()}catch(e){}ytPlayer=null}}
-function videos(){
-  setKeys(null);R=null;ytStop();setTimeout(plBoot,300);
-  const done=Object.values(S.vid||{}).filter(v=>v.best>=7).length;
+let vTab=1;
+function videos(tab){
+  setKeys(null);R=null;ytStop();if(tab===1||tab===2)vTab=tab;const cfg=VT[vTab-1];setTimeout(()=>plBoot(cfg),300);
+  const ids=Array.from({length:cfg.total},(_,i)=>cfg.base+i+1);
+  const done=ids.filter(id=>vState(id).best>=7).length;
   app.innerHTML=`<div class="top"><button class="back" id="bk">← Назад</button></div>
   <h1>🎬 Видеоуроки</h1><p class="sub">Посмотрите урок, потом сделайте задания.</p>
-  <div class="lest">Пройдено ${done} из ${VIDEO_TOTAL}</div>
-  <div class="vlist">${Array.from({length:VIDEO_TOTAL},(_,i)=>{const v=vidOf(i+1),s=vState(i+1);
+  <div class="vsort vtabs" role="tablist">${VT.map(c=>`<button role="tab" data-t="${c.k}" class="${c.k===vTab?'on':''}" aria-selected="${c.k===vTab}">Том ${c.k} · ${c.total} ${c.total%10===1&&c.total%100!==11?'урок':'урока'}</button>`).join('')}</div>
+  <div class="lest">Пройдено ${done} из ${cfg.total}</div>
+  <div class="vlist">${ids.map(id=>{const v=vidOf(id),s=vState(id);
     const st=s.best!=null?`<span class="vchip ok">★ ${s.best}/10</span>`:s.seen?'<span class="vchip">просмотрено</span>':'';
-    return `<button class="vrow" data-n="${v.n}"><span class="vn">${v.n}</span>
-      <span class="vt2"><b>${vTitle(v)}</b><small>${v.les?(v.les<=10?'Книга 1':'Книга 2'):'Обе книги'}</small></span>${st}</button>`}).join('')}</div>`;
+    return `<button class="vrow" data-n="${id}"><span class="vn">${v.n}</span>
+      <span class="vt2"><b>${vTitle(v)}</b><small>${vSmall(v)}</small></span>${st}</button>`}).join('')}</div>`;
   $('#bk').onclick=home;
+  $$('.vtabs button').forEach(b=>b.onclick=()=>videos(+b.dataset.t));
   $$('.vrow').forEach(b=>b.onclick=()=>video(+b.dataset.n));
 }
-function video(n){
+function video(id){
   setKeys(null);R=null;
-  const v=vidOf(n),s=vState(n);
-  const yt=v.id?`https://www.youtube.com/watch?v=${v.id}`:`https://www.youtube.com/playlist?list=${PLAYLIST}`;
-  app.innerHTML=`<div class="top"><button class="back" id="bk">← К списку</button><span class="cnt">${n} / ${VIDEO_TOTAL}</span></div>
+  const v=vidOf(id),s=vState(id),cfg=v.cfg,n=v.n;vTab=cfg.k;
+  const yt=v.id?`https://www.youtube.com/watch?v=${v.id}`:`https://www.youtube.com/playlist?list=${cfg.list}`;
+  const tasks=vHasTasks(v);
+  const where=cfg.k===1?(v.les?`${v.les<=10?'книга 1':'книга 2'}, урок ${v.les<=10?v.les:v.les-10}`:'обе книги'):`том 3, урок ${n}`;
+  app.innerHTML=`<div class="top"><button class="back" id="bk">← К списку</button><span class="cnt">${n} / ${cfg.total} · том ${cfg.k}</span></div>
   <h1 id="vtitle">${vTitle(v)}</h1>
   <div class="vframe" id="vbox"></div>
   <div class="vact">
-    <button class="start" id="vq"><b>✍️ Задания по уроку</b><span>10 заданий · ${v.les?`${v.les<=10?'книга 1':'книга 2'}, урок ${v.les<=10?v.les:v.les-10}`:'обе книги'}${s.best!=null?` · лучший результат ${s.best}/10`:''}</span></button>
+    ${tasks?`<button class="start" id="vq"><b>✍️ Задания по уроку</b><span>10 заданий · ${where}${s.best!=null?` · лучший результат ${s.best}/10`:''}</span></button>`:''}
     <a class="btn ghost sm" id="vyt" href="${yt}" target="_blank" rel="noopener">▶ Открыть на YouTube</a>
   </div>
-  <div class="vnav">${n>1?`<button class="btn ghost sm" id="vprev">← Урок ${n-1}</button>`:'<span></span>'}${n<VIDEO_TOTAL?`<button class="btn ghost sm" id="vnext">Урок ${n+1} →</button>`:''}</div>`;
-  vSet(n,{seen:true});
-  ytMount(n);
-  $('#bk').onclick=videos;
-  $('#vq').onclick=()=>{ytStop();S.les=v.les;save();start('mix');if(R)R.video=n};
-  if($('#vprev'))$('#vprev').onclick=()=>video(n-1);
-  if($('#vnext'))$('#vnext').onclick=()=>video(n+1);
+  <div class="vnav">${n>1?`<button class="btn ghost sm" id="vprev">← Урок ${n-1}</button>`:'<span></span>'}${n<cfg.total?`<button class="btn ghost sm" id="vnext">Урок ${n+1} →</button>`:''}</div>`;
+  vSet(id,{seen:true});
+  ytMount(id);
+  $('#bk').onclick=()=>videos(cfg.k);
+  if($('#vq'))$('#vq').onclick=()=>{ytStop();S.les=v.les;save();start('mix');if(R)R.video=id};
+  if($('#vprev'))$('#vprev').onclick=()=>video(id-1);
+  if($('#vnext'))$('#vnext').onclick=()=>video(id+1);
 }
 
 /* --- навигация по вопросам --- */
