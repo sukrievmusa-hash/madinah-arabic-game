@@ -405,7 +405,11 @@ div.ab{cursor:default}
 .opts{grid-template-columns:repeat(2,minmax(0,1fr))}
 .opts.one{grid-template-columns:minmax(0,1fr)}
 .opt{min-width:0}
-.hapk{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin-top:8px;border:1.5px dashed var(--c-line);border-radius:var(--r-m);color:var(--c-primary);font-weight:600;font-size:var(--t-s);text-decoration:none}
+.hapk{display:flex;align-items:center;gap:12px;min-height:64px;margin-top:10px;padding:10px 16px;border-radius:var(--r-m);background:var(--c-accent-ink);color:var(--c-onp);text-decoration:none;box-shadow:0 6px 16px -8px rgba(0,0,0,.35)}
+.hapk .hae{font-size:28px;flex:none}.hapk .hat{flex:1;min-width:0}.hapk b{display:block;font-size:var(--t-l);font-weight:700}
+.hapk small{display:block;font-size:var(--t-xs);opacity:.92;margin-top:2px}
+.hapk .hag{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.22);font-size:18px;font-weight:700}
+.hapk:active{transform:scale(.98)}
 /* ===== стиль арабского письма ===== */
 @font-face{font-family:MadinaHafs;src:url(fonts/kfgqpc-hafs-uthmanic.ttf) format("truetype");font-display:swap;size-adjust:118%}
 @font-face{font-family:TurkNaskh;src:url(fonts/scheherazade-new-400.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -1166,7 +1170,7 @@ function home(){stopAyah();DMODE=null;
   <button class="grp vgo" id="prg"><span class="e">📊</span><span class="gt"><b>Прогресс</b><small>${pool.length?`знаю уверенно ${m} из ${pool.length} · ${pool.length-m-pool.filter(w=>S.box[w.ar]===undefined).length} учу`:'какие слова вы уже знаете'}</small></span></button>
   <button class="grp vgo" id="rles" style="margin-top:8px"><span class="e">🔁</span><span class="gt"><b>Повторять по урокам</b><small>повторить урок 1, урок 2 и так далее</small></span></button>
   ${AYAT.some(x=>x.les===S.les)?`<button class="grp vgo" id="ayb" style="margin-top:8px"><span class="e">📖</span><span class="gt"><b>Аяты урока</b><small>${lesLabel(S.les).toLowerCase()} · ${AYAT.filter(x=>x.les===S.les).length} · из учебника</small></span></button>`:''}
-  ${IS_ANDROID&&!IS_APK&&!pwaInstalled()?`<a class="hapk" href="${APK_URL}" download="medinskiy-kurs.apk">🤖 Скачать приложение для Android</a>`:''}
+  ${IS_ANDROID&&!IS_APK&&!pwaInstalled()?`<a class="hapk" href="${APK_URL}" download="medinskiy-kurs.apk"><span class="hae">📲</span><span class="hat"><b>Скачать приложение</b><small>Значок на экране телефона · работает без интернета</small></span><span class="hag">⬇</span></a>`:''}
   <details class="hd" id="hmore"><summary>Другие занятия</summary><div class="hdb">
   <div class="groups">${GROUPS.map(g=>{const n=liveModes(g.m).length;
     if(!n&&isV4())return '';
