@@ -412,6 +412,22 @@ details.hd .groups{margin-top:2px}
 
 /* ===== продолжить, повторить сегодня, алфавит ===== */
 .hcont{margin-bottom:8px;border-color:var(--c-accent)}
+/* упрощённая главная: одно главное действие + три раздела + «Ещё» */
+.hgo{display:flex;align-items:center;gap:14px;width:100%;min-height:92px;padding:16px 18px;border:0;border-radius:var(--r-l);background:var(--c-primary);color:var(--c-onp);font:inherit;text-align:left;cursor:pointer;box-shadow:0 6px 18px rgba(31,79,70,.25)}
+.hgo .hgt{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.hgo b{font-size:var(--t-xl);line-height:1.2}
+.hgo small{font-size:var(--t-s);opacity:.88;line-height:1.35}
+.hgo .hgp{flex:none;width:48px;height:48px;border-radius:50%;background:var(--c-onp);color:var(--c-primary);display:grid;place-items:center;font-size:20px;padding-left:3px}
+.htiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.ht{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:92px;padding:10px 6px;border:1.5px solid var(--c-line);border-radius:var(--r-m);background:var(--c-paper);color:var(--c-ink);font:inherit;text-align:center;cursor:pointer}
+.ht .hte{font-size:24px;line-height:1}
+.ht b{font-size:var(--t-m)}
+.ht small{font-size:var(--t-xs);color:var(--c-mute);line-height:1.25}
+.hdue2{display:flex;align-items:center;gap:10px;width:100%;min-height:var(--tap);margin-top:10px;padding:10px 14px;border:1.5px solid var(--c-accent);border-radius:var(--r-m);background:var(--c-warm);color:var(--c-ink);font:inherit;text-align:left;cursor:pointer}
+.hdue2 b{flex:1;font-size:var(--t-m)}
+.hdue2 .dueb{min-width:28px;height:28px;border-radius:14px;background:var(--c-accent-ink);color:var(--c-onp);display:grid;place-items:center;font-weight:700;font-size:var(--t-s);padding:0 8px}
+.hmore2{margin-top:10px}
+.hmore2 .hdb>*+*{margin-top:8px}
 /* приветствие от автора */
 .hwel{margin-bottom:12px;border:1.5px solid var(--c-accent);border-radius:var(--r-l);background:var(--c-warm);overflow:hidden}
 .hwel>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:var(--tap);padding:12px 16px;cursor:pointer;color:var(--c-ink);font-size:var(--t-m)}
@@ -1224,16 +1240,18 @@ function welBind(){const d=$('#hwel');if(!d)return;
 function home(){stopAyah();DMODE=null;
   setKeys(null);R=null;if(typeof ytStop==='function')ytStop();try{speechSynthesis.cancel();if(window._a)window._a.pause()}catch(e){}
   const pool=WORDS.filter(inLes),m=pool.filter(w=>(S.box[w.ar]||0)>=4).length,live=allLive().length;
-  app.innerHTML=`${welHtml()}${(()=>{const c=contInfo();return c?`<button class="grp vgo hcont" id="hcont"><span class="e">▶</span><span class="gt"><b>Продолжить: ${c.t.toLowerCase()}</b><small>${c.d}</small></span></button>`:''})()}
-  <button class="start main" id="vids"><b>🎬 Видеоуроки курса</b><span>${vAll()} ${plUrok(vAll())} с устазом Абдуллахом</span></button>
-  <button class="start" id="dict"><b>📒 Слова по словарю</b><span>${DICTV.map(v=>v.t).join(', ')} · ${sl(DICT.length)} · все слова по урокам</span></button>
-  ${(()=>{const n=dueWords().length,nx=nextDue();return n?`<button class="grp vgo hdue" id="hdue"><span class="e">🔔</span><span class="gt"><b>Повторить сегодня</b><small>${sl(n)} пора повторить, чтобы не забыть</small></span><span class="dueb">${n}</span></button>`
-    :Object.keys(S.box).length?`<div class="hdone">✓ На сегодня всё повторено${nx?` · следующее повторение ${nx===1?'завтра':`через ${nx} ${nx<5?'дня':'дней'}`}`:''}</div>`:''})()}
-  <button class="grp vgo" id="prg"><span class="e">📊</span><span class="gt"><b>Прогресс</b><small>${pool.length?`знаю уверенно ${m} из ${pool.length} · ${pool.length-m-pool.filter(w=>S.box[w.ar]===undefined).length} учу`:'какие слова вы уже знаете'}</small></span></button>
-  <button class="grp vgo" id="rles" style="margin-top:8px"><span class="e">🔁</span><span class="gt"><b>Повторять по урокам</b><small>повторить урок 1, урок 2 и так далее</small></span></button>
-  ${AYAT.some(x=>x.les===S.les)?`<button class="grp vgo" id="ayb" style="margin-top:8px"><span class="e">📖</span><span class="gt"><b>Аяты урока</b><small>${lesLabel(S.les).toLowerCase()} · ${AYAT.filter(x=>x.les===S.les).length} · из учебника</small></span></button>`:''}
-  ${IS_ANDROID&&!IS_APK&&!pwaInstalled()?`<a class="hapk" href="${APK_URL}" download="medinskiy-kurs.apk"><span class="hae">📲</span><span class="hat"><b>Скачать приложение</b><small>Значок на экране телефона · работает без интернета</small></span><span class="hag">⬇</span></a>`:''}
-  <details class="hd" id="hmore"><summary>Другие занятия</summary><div class="hdb">
+  const ci=contInfo(),dn=dueWords().length;
+  app.innerHTML=`${welHtml()}
+  <button class="hgo" id="hgo"><span class="hgt"><b>${ci?'Продолжить':'Начать урок 1'}</b><small>${ci?`${ci.t} · ${ci.d}`:'Видео и задания'}</small></span><span class="hgp">▶</span></button>
+  ${dn?`<button class="hdue2" id="hdue"><span>🔔</span><b>Повторить сегодня</b><span class="dueb">${dn}</span></button>`:''}
+  <div class="htiles">
+    <button class="ht" id="vids"><span class="hte">🎬</span><b>Видео</b><small>${vAll()} ${plUrok(vAll())}</small></button>
+    <button class="ht" id="dict"><span class="hte">📒</span><b>Слова</b><small>${sl(DICT.length)}</small></button>
+    <button class="ht" id="prg"><span class="hte">📊</span><b>Прогресс</b><small>${pool.length?`${m} из ${pool.length}`:'что я знаю'}</small></button>
+  </div>
+  <details class="hd hmore2" id="hmore"><summary>Ещё</summary><div class="hdb">
+  <button class="grp vgo" id="rles"><span class="e">🔁</span><span class="gt"><b>Повторять по урокам</b><small>урок 1, урок 2 и так далее</small></span></button>
+  ${AYAT.some(x=>x.les===S.les)?`<button class="grp vgo" id="ayb"><span class="e">📖</span><span class="gt"><b>Аяты урока</b><small>${lesLabel(S.les).toLowerCase()} · ${AYAT.filter(x=>x.les===S.les).length}</small></span></button>`:''}
   <div class="groups">${GROUPS.map(g=>{const n=liveModes(g.m).length;
     if(!n&&isV4())return '';
     return `<button class="grp${n?'':' off'}" data-g="${g.id}"${n?'':' disabled'}><span class="e">${g.e}</span><span class="gt"><b>${g.t}</b><small>${n?g.d:'нет заданий для этого урока'}</small></span></button>`}).join('')}</div>
@@ -1242,7 +1260,9 @@ function home(){stopAyah();DMODE=null;
     ${isV4()&&!G.forms.some(x=>x[4].includes(S.les))&&!WORDS.some(inLes)?`<button class="btn ghost sm voff" id="mvoc" disabled aria-describedby="mvn">📚 Формы урока</button><div class="vnote" id="mvn">В этом уроке пока нет списка форм</div>`:`<button class="btn ghost sm" id="mvoc">${isV4()?'📚 Формы урока':'📚 Словарь'}</button>`}
     ${modeOff(modeById('blitz'))?`<button class="btn ghost sm voff" id="mblitz" disabled aria-describedby="mbn">⚡ На скорость (1 минута)</button><div class="vnote" id="mbn">В этом уроке мало картинок для игры на скорость</div>`:`<button class="btn ghost sm" id="mblitz">⚡ На скорость (1 минута)</button>`}
   </div></div></details>
+  ${IS_ANDROID&&!IS_APK&&!pwaInstalled()?`<a class="hapk" style="margin-top:14px" href="${APK_URL}" download="medinskiy-kurs.apk"><span class="hae">📲</span><span class="hat"><b>Скачать приложение</b><small>Значок на экране · работает без интернета</small></span><span class="hag">⬇</span></a>`:''}
   `;
+  $('#hgo').onclick=()=>{if(ci)ci.go();else video(1)};
   $('#dict').onclick=()=>dict();
   $('#prg').onclick=()=>progress();
   welBind();
