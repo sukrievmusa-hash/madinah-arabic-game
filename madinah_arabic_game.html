@@ -363,6 +363,16 @@ details.hd .groups{margin-top:2px}
 .prow .pc{height:8px;border-radius:999px;background:var(--c-soft);overflow:hidden}.prow .pc i{display:block;height:100%}
 .prow .pn{font-size:var(--t-s);font-weight:600;text-align:right}
 @media(max-width:420px){.prow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px}.prow .pc{display:none}}
+
+/* ===== повторять по урокам ===== */
+.rgrp>summary{justify-content:space-between}
+.rgc{font-weight:400;font-size:var(--t-s);color:var(--c-mute);margin-left:auto;margin-right:8px}
+.rrow .vn{font-size:var(--t-xs)}
+.rrow.cur{border-color:var(--c-accent)}
+.rrow[disabled]{opacity:.5;cursor:default}
+.rbar{display:block;height:6px;border-radius:999px;background:var(--c-soft);overflow:hidden;margin-top:6px}
+.rbar i{display:block;height:100%;background:var(--c-ok)}
+.rgo{flex:none;color:var(--c-primary);font-size:16px}
 /* ===== стиль арабского письма ===== */
 @font-face{font-family:MadinaHafs;src:url(fonts/kfgqpc-hafs-uthmanic.ttf) format("truetype");font-display:swap;size-adjust:118%}
 @font-face{font-family:TurkNaskh;src:url(fonts/scheherazade-new-400.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -1057,14 +1067,11 @@ function home(){stopAyah();DMODE=null;
   setKeys(null);R=null;if(typeof ytStop==='function')ytStop();try{speechSynthesis.cancel();if(window._a)window._a.pause()}catch(e){}
   const pool=WORDS.filter(inLes),m=pool.filter(w=>(S.box[w.ar]||0)>=4).length,live=allLive().length;
   app.innerHTML=`<h1>Мединский курс</h1>
-  <label class="pick"><span>Урок</span>
-    <select id="lessel">${lesOptions()}</select></label>
-  ${pool.length?`<div class="prog"><i style="width:${m/pool.length*100}%"></i></div>
-  <div class="lest">Выучено ${m} из ${pool.length}</div>`:`<div class="lest">${isV4()?'Грамматика третьей книги: формы слов и аяты':''}</div>`}
   <button class="start main" id="vids"><b>🎬 Видеоуроки курса</b><span>${vAll()} ${plUrok(vAll())} с устазом Абдуллахом</span></button>
   <button class="start" id="dict"><b>📒 Слова по словарю</b><span>${DICTV.map(v=>v.t).join(', ')} · ${sl(DICT.length)} · все слова по урокам</span></button>
   <button class="grp vgo" id="prg"><span class="e">📊</span><span class="gt"><b>Прогресс</b><small>${pool.length?`знаю уверенно ${m} из ${pool.length} · ${pool.length-m-pool.filter(w=>S.box[w.ar]===undefined).length} учу`:'какие слова вы уже знаете'}</small></span></button>
-  ${AYAT.some(x=>x.les===S.les)?`<button class="grp vgo" id="ayb" style="margin-top:8px"><span class="e">📖</span><span class="gt"><b>Аяты урока</b><small>${AYAT.filter(x=>x.les===S.les).length} · из учебника</small></span></button>`:''}
+  <button class="grp vgo" id="rles" style="margin-top:8px"><span class="e">🔁</span><span class="gt"><b>Повторять по урокам</b><small>повторить урок 1, урок 2 и так далее</small></span></button>
+  ${AYAT.some(x=>x.les===S.les)?`<button class="grp vgo" id="ayb" style="margin-top:8px"><span class="e">📖</span><span class="gt"><b>Аяты урока</b><small>${lesLabel(S.les).toLowerCase()} · ${AYAT.filter(x=>x.les===S.les).length} · из учебника</small></span></button>`:''}
   <details class="hd" id="hmore"><summary>Другие занятия</summary><div class="hdb">
   <div class="groups">${GROUPS.map(g=>{const n=liveModes(g.m).length;
     if(!n&&isV4())return '';
@@ -1074,9 +1081,9 @@ function home(){stopAyah();DMODE=null;
     ${modeOff(modeById('blitz'))?`<button class="btn ghost sm voff" id="mblitz" disabled aria-describedby="mbn">⚡ На скорость (1 минута)</button><div class="vnote" id="mbn">В этом уроке мало картинок для игры на скорость</div>`:`<button class="btn ghost sm" id="mblitz">⚡ На скорость (1 минута)</button>`}
   </div></div></details>
   `;
-  $('#lessel').onchange=e=>{S.les=+e.target.value;save();home()};
   $('#dict').onclick=()=>dict();
   $('#prg').onclick=()=>progress();
+  $('#rles').onclick=()=>repeatList();
   if($('#ayb'))$('#ayb').onclick=ayatScreen;
   $('#vids').onclick=videos;
   $('#mvoc').onclick=()=>{if(!$('#mvoc').disabled)start('vocab')};
@@ -1106,6 +1113,7 @@ function progress(){
   const L=PLV.find(l=>l.k===PFILT);
   app.innerHTML=`<div class="top"><button class="back" id="bk">← Назад</button></div>
   <h1>📊 Прогресс</h1>
+  <label class="pick"><span>Урок</span><select id="lessel">${lesOptions()}</select></label>
   <div class="vsort ptabs" role="tablist"><button role="tab" data-s="les" class="${PSCOPE==='les'?'on':''}">${S.les?lesLabel(S.les):'Все уроки'}</button><button role="tab" data-s="all" class="${PSCOPE==='all'?'on':''}">Все слова курса</button></div>
   <div class="psum"><div class="pbig">${pct}%</div><div><b>Знаю уверенно ${okN} из ${sl(all.length)}</b><small>Встречались ${met} · ещё не встречались ${cnt.new}</small></div></div>
   <div class="pbar" aria-hidden="true">${PLV.filter(l=>cnt[l.k]).map(l=>`<i style="flex:${cnt[l.k]};background:${l.c}"></i>`).join('')}</div>
@@ -1116,11 +1124,41 @@ function progress(){
   ${list.length>PSHOW?`<button class="btn ghost sm" id="pmore" style="margin-top:10px">Показать ещё (${list.length-PSHOW})</button>`:''}
   <p class="endnote">Процент — насколько уверенно вы знаете слово: каждый верный ответ поднимает его, ошибка сбрасывает. Нажмите на слово, чтобы услышать.</p>`;
   $('#bk').onclick=home;
+  $('#lessel').onchange=e=>{S.les=+e.target.value;save();PSCOPE='les';PFILT=null;PSHOW=60;progress()};
   $$('.ptabs button').forEach(b=>b.onclick=()=>{PSCOPE=b.dataset.s;PFILT=null;PSHOW=60;progress()});
   $$('.plg .pl:not([disabled])').forEach(b=>b.onclick=()=>{PFILT=b.dataset.f;PSHOW=60;progress()});
   $$('.prow').forEach(b=>b.onclick=()=>speak(list[+b.dataset.i].ar));
   if($('#pmore'))$('#pmore').onclick=()=>{PSHOW+=120;progress()};
   if($('#go'))$('#go').onclick=()=>{if(allLive().length)start('mix')};
+}
+
+/* ===== повторять по урокам ===== */
+const RGROUPS=[
+  {t:'Книга 1',f:n=>n<=10,lab:n=>`Урок ${n}`},
+  {t:'Книга 2',f:n=>n>10&&n<=23,lab:n=>`Урок ${n-10}`},
+  {t:'Том 2',f:n=>n>23&&n<=54&&lesOk(n),lab:n=>`Урок ${n-23}`},
+  {t:'Том 3',f:n=>n>54&&n<=71,lab:n=>`Урок ${n-54}`},
+  {t:'Том 4',f:n=>n>71&&n<100,lab:n=>n>88?'Приложение':`Урок ${n-54}`}];
+function lesStat(n){const keep=S.les;S.les=n;
+  const pool=WORDS.filter(inLes),m=pool.filter(w=>(S.box[w.ar]||0)>=4).length,live=allLive().length>0;
+  S.les=keep;return {n:pool.length,m,live}}
+function repeatList(){
+  setKeys(null);R=null;DMODE=null;
+  const cur=S.les;
+  app.innerHTML=`<div class="top"><button class="back" id="bk">← Назад</button></div>
+  <h1>🔁 Повторять по урокам</h1><p class="sub">Выберите урок — начнётся повторение его слов.</p>
+  ${RGROUPS.map((g,gi)=>{const ls=LESSONS.filter(l=>g.f(l.n));if(!ls.length)return '';
+    const open=ls.some(l=>l.n===cur)||(!cur&&gi===0);
+    return `<details class="hd rgrp"${open?' open':''}><summary>${g.t}<span class="rgc">${ls.length} ${ls.length%10===1&&ls.length%100!==11?'урок':[2,3,4].includes(ls.length%10)&&![12,13,14].includes(ls.length%100)?'урока':'уроков'}</span></summary><div class="hdb"><div class="vlist">
+    ${ls.map(l=>{const st=lesStat(l.n);
+      return `<button class="vrow rrow${st.live?'':' soon'}${l.n===cur?' cur':''}" data-n="${l.n}"${st.live?'':' disabled'}>
+      <span class="vn">${g.lab(l.n).replace(/^Урок /,'')}</span>
+      <span class="vt2"><b>${g.lab(l.n)} · ${l.t}</b><small>${st.live?(st.n?`знаю уверенно ${st.m} из ${sl(st.n)}`:'грамматика урока'):'пока нет заданий'}</small>
+      ${st.n?`<span class="rbar"><i style="width:${st.m/st.n*100}%"></i></span>`:''}</span><span class="rgo">▶</span></button>`}).join('')}
+    </div></div></details>`}).join('')}`;
+  $('#bk').onclick=home;
+  $$('.rrow:not([disabled])').forEach(b=>b.onclick=()=>{S.les=+b.dataset.n;save();if(allLive().length)start('mix')});
+  const c=$('.rrow.cur');if(c)c.scrollIntoView({block:'center'});
 }
 function ayatScreen(){
   setKeys(null);R=null;stopAyah();const list=AYAT.filter(x=>x.les===S.les);
