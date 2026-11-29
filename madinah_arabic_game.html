@@ -335,6 +335,22 @@ details.hd .groups{margin-top:2px}
 .qmark{position:absolute;left:10px;top:6px;color:var(--c-accent-ink);font-size:16px}
 
 
+
+/* ===== стиль арабского письма ===== */
+@font-face{font-family:MadinaHafs;src:url(fonts/kfgqpc-hafs-uthmanic.ttf) format("truetype");font-display:swap;size-adjust:118%}
+@font-face{font-family:TurkNaskh;src:url(fonts/scheherazade-new-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:TurkNaskh;src:url(fonts/scheherazade-new-700.woff2) format("woff2");font-weight:700;font-display:swap}
+html[data-arf=madina]{--f-ar:MadinaHafs,AmiriE,Amiri,"Noto Naskh Arabic",serif}
+html[data-arf=turk]{--f-ar:TurkNaskh,AmiriE,Amiri,"Noto Naskh Arabic",serif}
+.arfs{display:grid;gap:10px}
+.arfs button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:8px 16px;border-radius:16px;border:2px solid var(--c-line);background:var(--c-surf);color:var(--c-ink)}
+.arfs button[aria-checked=true]{border-color:var(--c-accent)}
+.arfs .an{font-size:15px;font-weight:600;text-align:left}
+.arfs .an small{display:block;font-weight:400;font-size:13px;color:var(--c-mute);margin-top:2px}
+.arfs .as{font-size:30px;line-height:1.9;color:var(--c-primary);direction:rtl;white-space:nowrap}
+.arfs.big .as{font-size:34px}
+.arfs.big button{min-height:84px}
+.uihint{font-size:14px;color:var(--c-mute);margin:6px 0 14px}
 /* ===== темы с узором ===== */
 html[data-theme=ornament]{--bg:#f1ebdc;--paper:#fbf8f0;--ink:#1d2a27;--mute:#5b6862;--line:#ddd3bd;--teal:#1f4f46;--teal2:#2f6f60;--brass:#b3873a;--ok:#2f7d5b;--okbg:#e1f1e8;--bad:#a8463a;--badbg:#f6e3de;--c-bg:#f1ebdc;--c-paper:#fbf8f0;--c-ink:#1d2a27;--c-mute:#5b6862;--c-line:#ddd3bd;--c-primary:#1f4f46;--c-primary-2:#2f6f60;--c-accent:#b3873a;--c-accent-ink:#8a6420;--c-ok:#2f7d5b;--c-ok-bg:#e1f1e8;--c-ok-ink:#163d2b;--c-bad:#a8463a;--c-bad-bg:#f6e3de;--c-bad-ink:#5a241c;--c-surf:#fffdf8;--c-soft:#ebe3d0;--c-soft2:#cfc4ab;--c-hov:#f1f6f2;--c-warm:#fbf1d9;--c-ink2:#3d4a45;--c-onp:#ffffff;--c-onp2:#f2e7c9;--c-surf-a:#fffdf8d9;color-scheme:light}
 html[data-theme=ornament] body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='none' stroke='%23b3873a' stroke-opacity='.22' stroke-width='1'%3E%3Crect x='19' y='19' width='18' height='18'/%3E%3Crect x='19' y='19' width='18' height='18' transform='rotate%2845 28 28%29'/%3E%3Cpath d='M0 0L15 15M56 0L41 15M0 56L15 41M56 56L41 41'/%3E%3C/g%3E%3C/svg%3E");background-size:56px 56px}
@@ -395,7 +411,7 @@ body{transition:background-color .2s}
 .uisec .sbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 </style>
 <script>
-(function(){try{var u=JSON.parse(localStorage.getItem('madinah_ui')||'{}');var t=u.theme;if(t&&t!=='paper'){document.documentElement.setAttribute('data-theme',t)}
+(function(){try{var u=JSON.parse(localStorage.getItem('madinah_ui')||'{}');var t=u.theme;if(t&&t!=='paper'){document.documentElement.setAttribute('data-theme',t)}if(u.arf&&u.arf!=='amiri'){document.documentElement.setAttribute('data-arf',u.arf)}
 var c={paper:'#1f4f46',white:'#1f4f46',sepia:'#4f4027',dark:'#131a18',black:'#000000',ornament:'#1f4f46',sand:'#7f5427',mint:'#1f5e4f',sky:'#2b5876',night:'#10172a',emerald:'#0d221c'}[t||'paper'];var m=document.querySelector('meta[name=theme-color]');if(m&&c)m.setAttribute('content',c)}catch(e){}})();
 </script>
 </head>
@@ -429,7 +445,7 @@ function uiKind(el){
   const tg=el.tagName;
   if(tg==='SCRIPT'||tg==='STYLE'||tg==='svg'||el.closest('svg,.logo,.sw2'))return null;
   if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT'){
-    if(tg==='INPUT'&&(el.closest('.ar,[dir=rtl]')||/Amiri/i.test(getComputedStyle(el).fontFamily)))return 'a';return 'r'}
+    if(tg==='INPUT'&&(el.closest('.ar,[dir=rtl]')||/AmiriE|MadinaHafs|TurkNaskh/.test(getComputedStyle(el).fontFamily)))return 'a';return 'r'}
   let a=0,o=0,any=false;
   for(const n of el.childNodes){if(n.nodeType!==3)continue;const t=n.nodeValue;if(!t.trim())continue;any=true;
     a+=(t.match(UI_AR)||[]).length;o+=(t.match(UI_LT)||[]).length}
@@ -470,6 +486,7 @@ function openSettings(){
   <div class="uihd"><h2 id="uittl">Настройки</h2><button class="uix" id="uix" aria-label="Закрыть">✕</button></div>
   <div class="uisec"><p class="ul">Тема</p><div class="uith" role="radiogroup" aria-label="Тема">
   ${UI_THEMES.map(([k,n,bg,fg,pt],i)=>(i===0?'<p class="ug">Однотонные</p>':pt&&!UI_THEMES[i-1][4]?'<p class="ug">С узором</p>':'')+`<button role="radio" data-t="${k}"><span class="sw2" data-p="${k}" style="background-color:${bg};color:${fg}">ع</span>${n}</button>`).join('')}</div></div>
+  <div class="uisec"><p class="ul">Стиль арабского письма</p>${uiArfList(false)}</div>
   ${uiSizeRow('fa','Арабский текст','بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ','ar',UI_FA)}
   ${uiSizeRow('fr','Русский текст','Так будут выглядеть перевод, задания и кнопки','ru',UI_FR)}
   <button class="btn ghost sm uirst" id="uirst">Вернуть как было</button>
@@ -480,6 +497,7 @@ function openSettings(){
   <div id="mres" class="mic-note" style="text-align:left;margin-top:6px"></div></div></div>`;
   const g=id=>document.getElementById(id);
   o.querySelectorAll('.uith button').forEach(b=>b.onclick=()=>{uiTheme(b.dataset.t);uiSync()});
+  uiArfBind(o);
   const step=(id,d,rng)=>{U[id]=Math.max(rng[0],Math.min(rng[1],U[id]+d));uiSave();uiSync();uiScale()};
   g('faM').onclick=()=>step('fa',-UI_STEP,UI_FA);g('faP').onclick=()=>step('fa',UI_STEP,UI_FA);
   g('frM').onclick=()=>step('fr',-UI_STEP,UI_FR);g('frP').onclick=()=>step('fr',UI_STEP,UI_FR);
@@ -495,12 +513,29 @@ function openSettings(){
   o.onclick=e=>{if(e.target===o)closeSettings()};
   uiSync();o.classList.remove('hide');document.body.style.overflow='hidden';g('uix').focus();
 }
+
+const UI_ARF=[['madina','Мединский','мусхаф Медины','MadinaHafs'],['amiri','Классический','египетская печать','AmiriE'],['turk','Турецкий','в турецком духе','TurkNaskh']];
+const UI_ARF_S='بِسْمِ اللَّهِ الرَّحْمَٰنِ';
+function uiArf(k){U.arf=k;const h=document.documentElement;if(k==='amiri')h.removeAttribute('data-arf');else h.setAttribute('data-arf',k);uiSave();
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>uiScale())}
+function uiArfList(big){return `<div class="arfs${big?' big':''}" role="radiogroup" aria-label="Стиль арабского письма">${UI_ARF.map(([k,n,d,f])=>
+  `<button role="radio" data-arf="${k}" aria-checked="${(U.arf||'')===k}"><span class="an">${n}<small>${d}</small></span><span class="as" style="font-family:${f},AmiriE,serif">${UI_ARF_S}</span></button>`).join('')}</div>`}
+function uiArfBind(root,after){root.querySelectorAll('.arfs button').forEach(b=>b.onclick=()=>{uiArf(b.dataset.arf);
+  root.querySelectorAll('.arfs button').forEach(x=>x.setAttribute('aria-checked',x===b?'true':'false'));after&&after()})}
+function firstArf(){
+  const o=document.getElementById('uiset');
+  o.innerHTML=`<div class="uipan"><div class="uihd"><h2 id="uittl">Стиль арабского письма</h2></div>
+  <p class="uihint">Выберите, каким письмом показывать арабские слова. Позже можно поменять в ⚙ настройках.</p>${uiArfList(true)}</div>`;
+  uiArfBind(o,()=>setTimeout(closeSettings,250));
+  o.onclick=null;o.classList.remove('hide');document.body.style.overflow='hidden';
+}
 function closeSettings(){const o=document.getElementById('uiset');o.classList.add('hide');o.innerHTML='';document.body.style.overflow='';
   const b=document.getElementById('hgear');if(b)b.focus()}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('uiset').classList.contains('hide'))closeSettings()},true);
 document.getElementById('hgear').onclick=openSettings;
 if(U.theme&&U.theme!=='paper')uiTheme(U.theme);
 addEventListener('load',uiScale);
+if(U.arf)uiArf(U.arf);else firstArf();
 
 </script>
 <script>
