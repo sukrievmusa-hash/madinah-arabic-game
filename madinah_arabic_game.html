@@ -2018,6 +2018,7 @@ save();home();
     wrap('finish',function(){once('finish')});
     wrap('video',function(){once('video')});
     wrap('ayatScreen',function(){once('ayat')});
+    wrap('iqraShow',function(){once('iqra')});
     wrap('support',function(){once('support')});
     document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest('a[href*=".apk"]');if(t)once('apk')},true);
     send('visit',0);
