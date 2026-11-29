@@ -338,6 +338,7 @@ details.hd .groups{margin-top:2px}
 
 .brand .blogo{width:46px;height:46px;border-radius:50%;display:block;flex:none}
 .brand b{font-size:17px}
+.supnum{word-break:normal!important;overflow-wrap:normal!important}.supcon{margin-top:14px}.supcon .sbtns{display:flex;flex-wrap:wrap;gap:8px}.supcon a.btn{text-decoration:none;display:inline-flex;align-items:center}
 /* ===== стиль арабского письма ===== */
 @font-face{font-family:MadinaHafs;src:url(fonts/kfgqpc-hafs-uthmanic.ttf) format("truetype");font-display:swap;size-adjust:118%}
 @font-face{font-family:TurkNaskh;src:url(fonts/scheherazade-new-400.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -1076,7 +1077,11 @@ function support(){
   <div class="supnum" id="supnum">${SUPPORT.card}</div>
   <button class="btn" id="supcopy">📋 Скопировать номер карты</button>
   <div class="supnote" id="supnote">Откройте приложение банка и вставьте номер в перевод.</div></div>
-  <p class="sub" style="margin-top:14px">Баракаллаху фикум. Пусть Аллах примет от нас.</p>`;
+  <p class="sub" style="margin-top:14px">Баракаллаху фикум. Пусть Аллах примет от нас.</p>
+  <div class="supbox supcon"><div class="suph">Для связи</div>
+  <p class="supnote" style="margin:0">Если вам нужен сайт, CRM-система или бот — обращайтесь.</p>
+  <a class="supnum" href="tel:+77075269442" style="text-decoration:none;color:inherit">8 707 526 94 42</a>
+  <div class="sbtns" style="justify-content:center"><a class="btn" href="tel:+77075269442">📞 Позвонить</a><a class="btn ghost" href="https://wa.me/77075269442" target="_blank" rel="noopener">💬 WhatsApp</a></div></div>`;
   $('#bk').onclick=home;
   $('#supcopy').onclick=()=>{
     const t=SUPPORT.card.replace(/\s/g,''),n=$('#supnote');
