@@ -1206,9 +1206,9 @@ function dictLes(v,n){setKeys(null);R=null;DMODE=null;if(!n)return dict(v);contS
   <div class="vlist">${l.map((w,i)=>`<button class="vrow dw" data-i="${i}"><span class="vt2"><b class="ar" style="font-size:1.9em;line-height:1.9">${w.ar}</b><small>${w.ru}${w.f?` · ${dF(w.f)}`:''}</small></span>${(S.box[w.ar]||0)>=4?'<span class="vchip ok">✓</span>':''}<span class="vchip">🔊</span></button>`).join('')}</div>`;
   $('#bk').onclick=()=>dict(v);$('#dgo').onclick=()=>{DMODE={v,les:n};start('dmix')};
   $$('.dw').forEach(b=>b.onclick=()=>speak(l[+b.dataset.i].ar))}
-/* ===== приветствие от автора: открыто, пока человек сам не свернёт ===== */
-function welOpen(){try{return localStorage.getItem('madinah_wel')!=='1'}catch(e){return true}}
-function welHtml(){return `<details class="hwel" id="hwel"${welOpen()?' open':''}>
+/* ===== приветствие от автора: только при самом первом заходе ===== */
+let WEL_SHOW=(()=>{try{const f=localStorage.getItem('madinah_wel_seen')!=='1';localStorage.setItem('madinah_wel_seen','1');return f}catch(e){return false}})();
+function welHtml(){if(!WEL_SHOW)return '';return `<details class="hwel" id="hwel" open>
   <summary><span class="hwh">👋</span><span class="hwt"><b>Ассаляму алейкум!</b><small>Меня зовут Муса · зачем я сделал этот курс</small></span><span class="hwc">▾</span></summary>
   <div class="hwb">
     <div class="hwar">السَّلَامُ عَلَيْكُمْ</div>
@@ -1219,8 +1219,8 @@ function welHtml(){return `<details class="hwel" id="hwel"${welOpen()?' open':''
     <div class="hwsig">— Муса, автор курса</div>
   </div></details>`}
 function welBind(){const d=$('#hwel');if(!d)return;
-  d.addEventListener('toggle',()=>{try{localStorage.setItem('madinah_wel',d.open?'0':'1')}catch(e){}});
-  $('#hwgo').onclick=()=>{try{localStorage.setItem('madinah_wel','1')}catch(e){}video(1)}}
+  d.addEventListener('toggle',()=>{if(!d.open){WEL_SHOW=false;d.remove()}});
+  $('#hwgo').onclick=()=>{WEL_SHOW=false;video(1)}}
 function home(){stopAyah();DMODE=null;
   setKeys(null);R=null;if(typeof ytStop==='function')ytStop();try{speechSynthesis.cancel();if(window._a)window._a.pause()}catch(e){}
   const pool=WORDS.filter(inLes),m=pool.filter(w=>(S.box[w.ar]||0)>=4).length,live=allLive().length;
