@@ -413,6 +413,9 @@ details.hd .groups{margin-top:2px}
 /* ===== продолжить, повторить сегодня, алфавит ===== */
 .hcont{margin-bottom:8px;border-color:var(--c-accent)}
 /* упрощённая главная: одно главное действие + три раздела + «Ещё» */
+.hspace{height:110px}
+.hbar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:28px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--c-bg) 38%);pointer-events:none}
+.hbi{max-width:728px;margin:0 auto;pointer-events:auto}
 .hgo{display:flex;align-items:center;gap:14px;width:100%;min-height:92px;padding:16px 18px;border:0;border-radius:var(--r-l);background:var(--c-primary);color:var(--c-onp);font:inherit;text-align:left;cursor:pointer;box-shadow:0 6px 18px rgba(31,79,70,.25)}
 .hgo .hgt{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
 .hgo b{font-size:var(--t-xl);line-height:1.2}
@@ -1242,7 +1245,6 @@ function home(){stopAyah();DMODE=null;
   const pool=WORDS.filter(inLes),m=pool.filter(w=>(S.box[w.ar]||0)>=4).length,live=allLive().length;
   const ci=contInfo(),dn=dueWords().length;
   app.innerHTML=`${welHtml()}
-  <button class="hgo" id="hgo"><span class="hgt"><b>${ci?'Продолжить':'Начать урок 1'}</b><small>${ci?`${ci.t} · ${ci.d}`:'Видео и задания'}</small></span><span class="hgp">▶</span></button>
   ${dn?`<button class="hdue2" id="hdue"><span>🔔</span><b>Повторить сегодня</b><span class="dueb">${dn}</span></button>`:''}
   <div class="htiles">
     <button class="ht" id="vids"><span class="hte">🎬</span><b>Видео</b><small>${vAll()} ${plUrok(vAll())}</small></button>
@@ -1261,6 +1263,8 @@ function home(){stopAyah();DMODE=null;
     ${modeOff(modeById('blitz'))?`<button class="btn ghost sm voff" id="mblitz" disabled aria-describedby="mbn">⚡ На скорость (1 минута)</button><div class="vnote" id="mbn">В этом уроке мало картинок для игры на скорость</div>`:`<button class="btn ghost sm" id="mblitz">⚡ На скорость (1 минута)</button>`}
   </div></div></details>
   ${IS_ANDROID&&!IS_APK&&!pwaInstalled()?`<a class="hapk" style="margin-top:14px" href="${APK_URL}" download="medinskiy-kurs.apk"><span class="hae">📲</span><span class="hat"><b>Скачать приложение</b><small>Значок на экране · работает без интернета</small></span><span class="hag">⬇</span></a>`:''}
+  <div class="hspace"></div>
+  <div class="hbar"><div class="hbi"><button class="hgo" id="hgo"><span class="hgt"><b>${ci?'Продолжить':'Начать урок 1'}</b><small>${ci?`${ci.t} · ${ci.d}`:'Видео и задания'}</small></span><span class="hgp">▶</span></button></div></div>
   `;
   $('#hgo').onclick=()=>{if(ci)ci.go();else video(1)};
   $('#dict').onclick=()=>dict();
