@@ -398,6 +398,7 @@ div.ab{cursor:default}
 .anav{display:flex;justify-content:space-between;margin-top:16px}
 .agrid .ar,.abig,.af .ar,.abc-h .ar{font-family:AmiriE,Amiri,"Noto Naskh Arabic",serif!important}
 .aspk{display:flex;justify-content:center}
+.ui-noanim,.ui-noanim *{transition:none!important}
 /* ===== стиль арабского письма ===== */
 @font-face{font-family:MadinaHafs;src:url(fonts/kfgqpc-hafs-uthmanic.ttf) format("truetype");font-display:swap;size-adjust:118%}
 @font-face{font-family:TurkNaskh;src:url(fonts/scheherazade-new-400.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -516,8 +517,11 @@ function uiKind(el){
 }
 function uiScale(){
   if(uiBusy)return;uiBusy=true;
+  // без анимаций: иначе браузер отдаёт старый, ещё не сброшенный размер, и текст растёт при каждом пересчёте
+  const H=document.documentElement;H.classList.add('ui-noanim');
   try{
     for(const el of uiScaled)el.style.fontSize=el.__fs0||'';
+    void document.body.offsetHeight;
     uiScaled=[];
     const fa=U.fa/100,fr=U.fr/100;
     if(fa===1&&fr===1)return;
@@ -526,7 +530,7 @@ function uiScale(){
     const px=todo.map(([el])=>parseFloat(getComputedStyle(el).fontSize));
     todo.forEach(([el,k],i)=>{if(!(px[i]>0))return;if(el.__fs0===undefined)el.__fs0=el.style.fontSize;
       el.style.fontSize=(px[i]*(k==='a'?fa:fr)).toFixed(2)+'px';uiScaled.push(el)});
-  }finally{uiBusy=false}
+  }finally{uiBusy=false;requestAnimationFrame(()=>requestAnimationFrame(()=>H.classList.remove('ui-noanim')))}
 }
 new MutationObserver(()=>uiScale()).observe(document.body,{childList:true,subtree:true,characterData:true});
 let uiRz=0;addEventListener('resize',()=>{clearTimeout(uiRz);uiRz=setTimeout(uiScale,150)});
