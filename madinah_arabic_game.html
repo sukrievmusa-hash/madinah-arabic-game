@@ -405,6 +405,7 @@ div.ab{cursor:default}
 .opts{grid-template-columns:repeat(2,minmax(0,1fr))}
 .opts.one{grid-template-columns:minmax(0,1fr)}
 .opt{min-width:0}
+.hapk{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin-top:8px;border:1.5px dashed var(--c-line);border-radius:var(--r-m);color:var(--c-primary);font-weight:600;font-size:var(--t-s);text-decoration:none}
 /* ===== стиль арабского письма ===== */
 @font-face{font-family:MadinaHafs;src:url(fonts/kfgqpc-hafs-uthmanic.ttf) format("truetype");font-display:swap;size-adjust:118%}
 @font-face{font-family:TurkNaskh;src:url(fonts/scheherazade-new-400.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -628,10 +629,10 @@ async function offlineAudio(btn,note){
   }catch(e){note.textContent='Не получилось — проверьте интернет и попробуйте ещё раз.'}
   offBusy=false;btn.disabled=false}
 function offlineHtml(){
-  if(!PWA_OK)return '';
+  if(!PWA_OK&&!IS_APK)return '';
   const inst=pwaInstalled();
-  return `<div class="uisec"><p class="ul">Без интернета</p>
-  ${inst?'<p class="uihint" style="margin:0 0 8px">✓ Игра установлена как приложение.</p>':`<button class="btn ghost sm" id="pinst">📲 Установить как приложение</button>
+  return `<div class="uisec"><p class="ul">Приложение и без интернета</p>${appHtml()}
+  ${IS_APK?'':inst?'<p class="uihint" style="margin:0 0 8px">✓ Игра установлена как приложение.</p>':`<button class="btn ghost sm" id="pinst">📲 Установить как приложение</button>
   <p class="uihint" id="pinstn" style="margin:6px 0 8px">Значок появится на главном экране, игра будет открываться как отдельное приложение.</p>`}
   <button class="btn ghost sm" id="poff">⬇️ Скачать звук для занятий без интернета (≈45 МБ)</button>
   <p class="uihint" id="poffn" style="margin:6px 0 0">${localStorage.getItem('madinah_off')?'✓ Звук уже скачан. Можно нажать ещё раз, чтобы докачать новые слова.':'Лучше по Wi-Fi. Для видеоуроков всё равно нужен интернет.'}</p></div>`}
@@ -642,6 +643,21 @@ function offlineBind(){
     else n.textContent='Откройте меню браузера (⋮ или ≡) и выберите «Добавить на главный экран» или «Установить приложение».'};
   if(po)po.onclick=()=>offlineAudio(po,document.getElementById('poffn'));
 }
+
+/* ===== приложение для Android ===== */
+const IS_APK=!!(window.AndroidApp&&AndroidApp.isApp&&AndroidApp.isApp());
+const IS_ANDROID=/Android/i.test(navigator.userAgent);
+const APK_URL='app/medinskiy-kurs.apk';
+// кнопка «назад» телефона внутри приложения: true — игра обработала сама, false — закрыть приложение
+window.__appBack=()=>{
+  const st=document.getElementById('uiset');if(st&&!st.classList.contains('hide')){closeSettings();return true}
+  if(document.getElementById('iqra')){const b=document.getElementById('iqout');if(b)b.click();else iqraStop();return true}
+  if(document.getElementById('vids')&&!R)return false; // главная
+  tryLeave();return true};
+function appHtml(){
+  if(IS_APK)return '<p class="uihint" style="margin:0 0 8px">✓ Вы в приложении «Мединский курс». Игра обновляется сама.</p>';
+  return `<a class="btn ghost sm" href="${APK_URL}" download="medinskiy-kurs.apk" id="papk" style="text-decoration:none;display:inline-flex;align-items:center">🤖 Скачать приложение для Android</a>
+  <p class="uihint" style="margin:6px 0 10px">Файл около 0,1 МБ. После скачивания откройте его и разрешите установку.</p>`}
 function closeSettings(){const o=document.getElementById('uiset');o.classList.add('hide');o.innerHTML='';document.body.style.overflow='';
   const b=document.getElementById('hgear');if(b)b.focus()}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('uiset').classList.contains('hide'))closeSettings()},true);
@@ -1150,6 +1166,7 @@ function home(){stopAyah();DMODE=null;
   <button class="grp vgo" id="prg"><span class="e">📊</span><span class="gt"><b>Прогресс</b><small>${pool.length?`знаю уверенно ${m} из ${pool.length} · ${pool.length-m-pool.filter(w=>S.box[w.ar]===undefined).length} учу`:'какие слова вы уже знаете'}</small></span></button>
   <button class="grp vgo" id="rles" style="margin-top:8px"><span class="e">🔁</span><span class="gt"><b>Повторять по урокам</b><small>повторить урок 1, урок 2 и так далее</small></span></button>
   ${AYAT.some(x=>x.les===S.les)?`<button class="grp vgo" id="ayb" style="margin-top:8px"><span class="e">📖</span><span class="gt"><b>Аяты урока</b><small>${lesLabel(S.les).toLowerCase()} · ${AYAT.filter(x=>x.les===S.les).length} · из учебника</small></span></button>`:''}
+  ${IS_ANDROID&&!IS_APK&&!pwaInstalled()?`<a class="hapk" href="${APK_URL}" download="medinskiy-kurs.apk">🤖 Скачать приложение для Android</a>`:''}
   <details class="hd" id="hmore"><summary>Другие занятия</summary><div class="hdb">
   <div class="groups">${GROUPS.map(g=>{const n=liveModes(g.m).length;
     if(!n&&isV4())return '';
@@ -1297,7 +1314,8 @@ function backupScreen(){
   <div class="mic-note" id="bkres" style="text-align:left"></div>`;
   $('#bk').onclick=home;
   const note=t=>{$('#bknote').textContent=t};
-  $('#bkfile').onclick=()=>{try{const b=new Blob([JSON.stringify(bkData())],{type:'application/json'}),a=document.createElement('a');
+  $('#bkfile').onclick=()=>{if(IS_APK){const ok=AndroidApp.saveFile(`medinskiy-kurs-progress-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(bkData()));note(ok?'Файл сохранён в «Загрузки» ✓':'Не получилось сохранить — скопируйте код');return}
+    try{const b=new Blob([JSON.stringify(bkData())],{type:'application/json'}),a=document.createElement('a');
     a.href=URL.createObjectURL(b);a.download=`medinskiy-kurs-progress-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);note('Файл сохранён в «Загрузки» ✓')}catch(e){note('Не получилось скачать — скопируйте код')}};
   $('#bkcopy').onclick=()=>{const c=bkCode(),ok=()=>note('Код скопирован ✓ Вставьте его в заметки или отправьте себе.');

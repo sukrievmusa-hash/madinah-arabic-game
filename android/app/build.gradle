@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+
+// Ключ подписи хранится НЕ в репозитории: путь и пароли берутся из переменных окружения.
+def ks = System.getenv('MK_KEYSTORE')
+
+android {
+    namespace 'kz.musa.madinahkurs'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'kz.musa.madinahkurs'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('MK_STORE_PASS')
+                keyAlias System.getenv('MK_KEY_ALIAS') ?: 'medinskiy'
+                keyPassword System.getenv('MK_KEY_PASS') ?: System.getenv('MK_STORE_PASS')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ks) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
