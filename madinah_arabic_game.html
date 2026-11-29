@@ -412,6 +412,21 @@ details.hd .groups{margin-top:2px}
 
 /* ===== продолжить, повторить сегодня, алфавит ===== */
 .hcont{margin-bottom:8px;border-color:var(--c-accent)}
+/* приветствие от автора */
+.hwel{margin-bottom:12px;border:1.5px solid var(--c-accent);border-radius:var(--r-l);background:var(--c-warm);overflow:hidden}
+.hwel>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:var(--tap);padding:12px 16px;cursor:pointer;color:var(--c-ink);font-size:var(--t-m)}
+.hwel>summary::-webkit-details-marker{display:none}
+.hwel>summary .hwh{font-size:22px;line-height:1}
+.hwt{flex:1;display:flex;flex-direction:column;gap:2px}.hwt small{color:var(--c-mute);font-size:var(--t-s)}
+.hwel>summary .hwc{color:var(--c-accent-ink);font-size:var(--t-s);transition:transform .2s}
+.hwel[open]>summary .hwc{transform:rotate(180deg)}
+.hwel[open]>summary{padding-bottom:0}
+.hwb{padding:4px 18px 16px;color:var(--c-ink2);font-size:var(--t-m);line-height:1.55}
+.hwar{font-family:var(--f-ar);font-size:var(--a-s);line-height:1.6;color:var(--c-primary);text-align:center;direction:rtl;margin:2px 0 6px}
+.hwb p{margin:0 0 10px}
+.hwb .hwd{text-align:center;color:var(--c-accent-ink);font-size:var(--t-l);margin:4px 0 12px}
+.hwgo{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:var(--r-m);background:var(--c-primary);color:var(--c-onp);font:inherit;font-weight:700;font-size:var(--t-l);cursor:pointer}
+.hwsig{margin-top:12px;text-align:right;font-style:italic;color:var(--c-mute);font-size:var(--t-s)}
 .hdue{margin-top:8px;border-color:var(--c-accent);background:var(--c-warm)}
 .dueb{flex:none;min-width:34px;height:34px;padding:0 8px;border-radius:999px;background:var(--c-accent);color:var(--c-onp);display:grid;place-items:center;font-weight:700;font-size:var(--t-s)}
 .hdone{margin-top:8px;padding:10px 14px;border-radius:var(--r-m);background:var(--c-ok-bg);color:var(--c-ok-ink);font-size:var(--t-s)}
@@ -1191,10 +1206,25 @@ function dictLes(v,n){setKeys(null);R=null;DMODE=null;if(!n)return dict(v);contS
   <div class="vlist">${l.map((w,i)=>`<button class="vrow dw" data-i="${i}"><span class="vt2"><b class="ar" style="font-size:1.9em;line-height:1.9">${w.ar}</b><small>${w.ru}${w.f?` · ${dF(w.f)}`:''}</small></span>${(S.box[w.ar]||0)>=4?'<span class="vchip ok">✓</span>':''}<span class="vchip">🔊</span></button>`).join('')}</div>`;
   $('#bk').onclick=()=>dict(v);$('#dgo').onclick=()=>{DMODE={v,les:n};start('dmix')};
   $$('.dw').forEach(b=>b.onclick=()=>speak(l[+b.dataset.i].ar))}
+/* ===== приветствие от автора: открыто, пока человек сам не свернёт ===== */
+function welOpen(){try{return localStorage.getItem('madinah_wel')!=='1'}catch(e){return true}}
+function welHtml(){return `<details class="hwel" id="hwel"${welOpen()?' open':''}>
+  <summary><span class="hwh">👋</span><span class="hwt"><b>Ассаляму алейкум!</b><small>Меня зовут Муса · зачем я сделал этот курс</small></span><span class="hwc">▾</span></summary>
+  <div class="hwb">
+    <div class="hwar">السَّلَامُ عَلَيْكُمْ</div>
+    <p>Раньше я совсем не знал арабского алфавита. Потом нашёл приложение в виде игры, и, Аллаху шукр, выучил все 28 букв меньше чем за неделю. Учиться было легко и интересно, и именно это помогло.</p>
+    <p>Тогда я решил сделать так же для курса Мединского: короткие уроки, игровой формат, ничего лишнего. Я хочу, чтобы арабский стал понятным для каждого, кто хочет читать и понимать язык Корана.</p>
+    <p class="hwd">Иншаллах, этот курс поможет и вам, и всем нам освоить арабский язык шаг за шагом 🤲</p>
+    <button class="hwgo" id="hwgo">🎬 Начать урок 1</button>
+    <div class="hwsig">— Муса, автор курса</div>
+  </div></details>`}
+function welBind(){const d=$('#hwel');if(!d)return;
+  d.addEventListener('toggle',()=>{try{localStorage.setItem('madinah_wel',d.open?'0':'1')}catch(e){}});
+  $('#hwgo').onclick=()=>{try{localStorage.setItem('madinah_wel','1')}catch(e){}video(1)}}
 function home(){stopAyah();DMODE=null;
   setKeys(null);R=null;if(typeof ytStop==='function')ytStop();try{speechSynthesis.cancel();if(window._a)window._a.pause()}catch(e){}
   const pool=WORDS.filter(inLes),m=pool.filter(w=>(S.box[w.ar]||0)>=4).length,live=allLive().length;
-  app.innerHTML=`${(()=>{const c=contInfo();return c?`<button class="grp vgo hcont" id="hcont"><span class="e">▶</span><span class="gt"><b>Продолжить: ${c.t.toLowerCase()}</b><small>${c.d}</small></span></button>`:''})()}
+  app.innerHTML=`${welHtml()}${(()=>{const c=contInfo();return c?`<button class="grp vgo hcont" id="hcont"><span class="e">▶</span><span class="gt"><b>Продолжить: ${c.t.toLowerCase()}</b><small>${c.d}</small></span></button>`:''})()}
   <button class="start main" id="vids"><b>🎬 Видеоуроки курса</b><span>${vAll()} ${plUrok(vAll())} с устазом Абдуллахом</span></button>
   <button class="start" id="dict"><b>📒 Слова по словарю</b><span>${DICTV.map(v=>v.t).join(', ')} · ${sl(DICT.length)} · все слова по урокам</span></button>
   ${(()=>{const n=dueWords().length,nx=nextDue();return n?`<button class="grp vgo hdue" id="hdue"><span class="e">🔔</span><span class="gt"><b>Повторить сегодня</b><small>${sl(n)} пора повторить, чтобы не забыть</small></span><span class="dueb">${n}</span></button>`
@@ -1215,6 +1245,7 @@ function home(){stopAyah();DMODE=null;
   `;
   $('#dict').onclick=()=>dict();
   $('#prg').onclick=()=>progress();
+  welBind();
   if($('#hcont'))$('#hcont').onclick=()=>{const c=contInfo();if(c)c.go()};
   if($('#hdue'))$('#hdue').onclick=dueStart;
   $('#mabc').onclick=()=>alphabet();
