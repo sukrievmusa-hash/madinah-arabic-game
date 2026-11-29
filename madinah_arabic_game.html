@@ -339,6 +339,30 @@ details.hd .groups{margin-top:2px}
 .brand .blogo{width:46px;height:46px;border-radius:50%;display:block;flex:none}
 .brand b{font-size:17px}
 .supnum{word-break:normal!important;overflow-wrap:normal!important}.supcon{margin-top:14px}.supcon .sbtns{display:flex;flex-wrap:wrap;gap:8px}.supcon a.btn{text-decoration:none;display:inline-flex;align-items:center}
+
+/* ===== прогресс ===== */
+.ptabs{margin-bottom:14px}
+.psum{display:flex;align-items:center;gap:14px;margin:4px 0 10px}
+.psum .pbig{font-size:40px;font-weight:700;color:var(--c-ok);line-height:1;min-width:84px}
+.psum b{display:block;font-size:var(--t-m)}.psum small{display:block;color:var(--c-mute);font-size:var(--t-s);margin-top:3px}
+.pbar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--c-soft);gap:2px}
+.pbar i{display:block;min-width:4px}
+.plg{display:grid;gap:6px;margin:14px 0}
+.pl{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 14px;border:1.5px solid var(--c-line);border-radius:14px;background:var(--c-surf);color:var(--c-ink)}
+.pl.on{border-color:var(--c-accent);box-shadow:inset 0 0 0 1px var(--c-accent)}
+.pl[disabled]{opacity:.45;cursor:default}
+.pl>i{width:14px;height:14px;border-radius:50%;flex:none}
+.pl span{flex:1}.pl b{display:block;font-size:var(--t-m);font-weight:600}.pl small{display:block;color:var(--c-mute);font-size:var(--t-xs)}
+.pl em{font-style:normal;font-weight:700;font-size:var(--t-l)}
+.pgo{margin:4px 0 6px}
+.ph{font-size:var(--t-l);margin:18px 0 8px;font-weight:600}
+.plist{display:grid;gap:6px}
+.prow{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 64px 40px;align-items:center;gap:10px;min-height:52px;padding:4px 14px;border:1px solid var(--c-line);border-radius:12px;background:var(--c-surf);color:var(--c-ink)}
+.prow .pw{font-size:var(--a-s);line-height:1.8;color:var(--c-primary);text-align:right}
+.prow .pr{font-size:var(--t-s);color:var(--c-mute);overflow-wrap:anywhere}
+.prow .pc{height:8px;border-radius:999px;background:var(--c-soft);overflow:hidden}.prow .pc i{display:block;height:100%}
+.prow .pn{font-size:var(--t-s);font-weight:600;text-align:right}
+@media(max-width:420px){.prow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px}.prow .pc{display:none}}
 /* ===== стиль арабского письма ===== */
 @font-face{font-family:MadinaHafs;src:url(fonts/kfgqpc-hafs-uthmanic.ttf) format("truetype");font-display:swap;size-adjust:118%}
 @font-face{font-family:TurkNaskh;src:url(fonts/scheherazade-new-400.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -1039,7 +1063,7 @@ function home(){stopAyah();DMODE=null;
   <div class="lest">Выучено ${m} из ${pool.length}</div>`:`<div class="lest">${isV4()?'Грамматика третьей книги: формы слов и аяты':''}</div>`}
   <button class="start main" id="vids"><b>🎬 Видеоуроки курса</b><span>${vAll()} ${plUrok(vAll())} с устазом Абдуллахом</span></button>
   <button class="start" id="dict"><b>📒 Слова по словарю</b><span>${DICTV.map(v=>v.t).join(', ')} · ${sl(DICT.length)} · все слова по урокам</span></button>
-  <button class="grp vgo${live?'':' off'}" id="go"${live?'':' disabled'}><span class="e">▶</span><span class="gt"><b>Заниматься</b><small>${live?(wholeLes()&&pool.length?`${roundTxt(pool.length)} · ${lesLabel(S.les).toLowerCase()}`:`10 заданий${S.les?` · ${lesLabel(S.les).toLowerCase()}`:''}`):'в этом уроке пока нет заданий'}</small></span></button>
+  <button class="grp vgo" id="prg"><span class="e">📊</span><span class="gt"><b>Прогресс</b><small>${pool.length?`знаю уверенно ${m} из ${pool.length} · ${pool.length-m-pool.filter(w=>S.box[w.ar]===undefined).length} учу`:'какие слова вы уже знаете'}</small></span></button>
   ${AYAT.some(x=>x.les===S.les)?`<button class="grp vgo" id="ayb" style="margin-top:8px"><span class="e">📖</span><span class="gt"><b>Аяты урока</b><small>${AYAT.filter(x=>x.les===S.les).length} · из учебника</small></span></button>`:''}
   <details class="hd" id="hmore"><summary>Другие занятия</summary><div class="hdb">
   <div class="groups">${GROUPS.map(g=>{const n=liveModes(g.m).length;
@@ -1052,12 +1076,51 @@ function home(){stopAyah();DMODE=null;
   `;
   $('#lessel').onchange=e=>{S.les=+e.target.value;save();home()};
   $('#dict').onclick=()=>dict();
-  $('#go').onclick=()=>{if(allLive().length)start('mix')};
+  $('#prg').onclick=()=>progress();
   if($('#ayb'))$('#ayb').onclick=ayatScreen;
   $('#vids').onclick=videos;
   $('#mvoc').onclick=()=>{if(!$('#mvoc').disabled)start('vocab')};
     $('#mblitz').onclick=()=>{if(modeOff(modeById('blitz')))return;start('blitz')};
   $$('.grp[data-g]:not(.off)').forEach(b=>b.onclick=()=>group(b.dataset.g));
+}
+
+/* ===== прогресс: что знаю, что нет ===== */
+const PLV=[ // уровень слова: S.box 0..5 (верный ответ +1, ошибка → 0)
+  {k:'bad',t:'Не знаю',d:'была ошибка',c:'var(--c-bad)'},
+  {k:'mid',t:'Учу',d:'1–2 верных ответа',c:'var(--c-accent)'},
+  {k:'almost',t:'Почти знаю',d:'3 верных подряд',c:'var(--c-primary-2)'},
+  {k:'ok',t:'Знаю уверенно',d:'4–5 верных подряд',c:'var(--c-ok)'},
+  {k:'new',t:'Ещё не встречались',d:'',c:'var(--c-soft2)'}];
+const pLevel=w=>{const b=S.box[w.ar];return b===undefined?'new':b===0?'bad':b<=2?'mid':b===3?'almost':'ok'};
+const pConf=w=>{const b=S.box[w.ar];return b===undefined?null:[10,30,50,70,90,100][b]};
+let PSCOPE='les',PFILT=null,PSHOW=60;
+function pWords(){if(PSCOPE==='les')return WORDS.filter(inLes);
+  const seen=new Set(),out=[];for(const w of WORDS.concat(DICT)){if(w.hide||seen.has(w.ar))continue;seen.add(w.ar);out.push(w)}return out}
+function progress(){
+  setKeys(null);R=null;DMODE=null;
+  const all=pWords(),cnt={};PLV.forEach(l=>cnt[l.k]=0);all.forEach(w=>cnt[pLevel(w)]++);
+  const met=all.length-cnt.new,okN=cnt.ok,pct=all.length?Math.round(okN/all.length*100):0;
+  if(!PFILT||!cnt[PFILT])PFILT=['bad','mid','almost','ok'].find(k=>cnt[k])||'new';
+  const live=allLive().length,pool=WORDS.filter(inLes);
+  const list=all.filter(w=>pLevel(w)===PFILT).sort((a,b)=>(S.box[a.ar]||0)-(S.box[b.ar]||0));
+  const L=PLV.find(l=>l.k===PFILT);
+  app.innerHTML=`<div class="top"><button class="back" id="bk">← Назад</button></div>
+  <h1>📊 Прогресс</h1>
+  <div class="vsort ptabs" role="tablist"><button role="tab" data-s="les" class="${PSCOPE==='les'?'on':''}">${S.les?lesLabel(S.les):'Все уроки'}</button><button role="tab" data-s="all" class="${PSCOPE==='all'?'on':''}">Все слова курса</button></div>
+  <div class="psum"><div class="pbig">${pct}%</div><div><b>Знаю уверенно ${okN} из ${sl(all.length)}</b><small>Встречались ${met} · ещё не встречались ${cnt.new}</small></div></div>
+  <div class="pbar" aria-hidden="true">${PLV.filter(l=>cnt[l.k]).map(l=>`<i style="flex:${cnt[l.k]};background:${l.c}"></i>`).join('')}</div>
+  <div class="plg">${PLV.map(l=>`<button class="pl${l.k===PFILT?' on':''}" data-f="${l.k}"${cnt[l.k]?'':' disabled'}><i style="background:${l.c}"></i><span><b>${l.t}</b>${l.d?`<small>${l.d}</small>`:''}</span><em>${cnt[l.k]}</em></button>`).join('')}</div>
+  ${PSCOPE==='les'?`<button class="start main pgo${live?'':' off'}" id="go"${live?'':' disabled'}><b>▶ Заниматься</b><span>${live?(wholeLes()&&pool.length?`${roundTxt(pool.length)} · ${lesLabel(S.les).toLowerCase()}`:`10 заданий${S.les?` · ${lesLabel(S.les).toLowerCase()}`:''}`):'в этом уроке пока нет заданий'}</span></button>`:''}
+  <h2 class="ph">${L.t} · ${list.length}</h2>
+  <div class="plist">${list.slice(0,PSHOW).map((w,i)=>{const c=pConf(w);return `<button class="prow" data-i="${i}"><span class="pw ar" dir="rtl">${w.ar}</span><span class="pr">${w.ru||''}</span>${c===null?'':`<span class="pc"><i style="width:${c}%;background:${L.c}"></i></span><span class="pn">${c}%</span>`}</button>`}).join('')}</div>
+  ${list.length>PSHOW?`<button class="btn ghost sm" id="pmore" style="margin-top:10px">Показать ещё (${list.length-PSHOW})</button>`:''}
+  <p class="endnote">Процент — насколько уверенно вы знаете слово: каждый верный ответ поднимает его, ошибка сбрасывает. Нажмите на слово, чтобы услышать.</p>`;
+  $('#bk').onclick=home;
+  $$('.ptabs button').forEach(b=>b.onclick=()=>{PSCOPE=b.dataset.s;PFILT=null;PSHOW=60;progress()});
+  $$('.plg .pl:not([disabled])').forEach(b=>b.onclick=()=>{PFILT=b.dataset.f;PSHOW=60;progress()});
+  $$('.prow').forEach(b=>b.onclick=()=>speak(list[+b.dataset.i].ar));
+  if($('#pmore'))$('#pmore').onclick=()=>{PSHOW+=120;progress()};
+  if($('#go'))$('#go').onclick=()=>{if(allLive().length)start('mix')};
 }
 function ayatScreen(){
   setKeys(null);R=null;stopAyah();const list=AYAT.filter(x=>x.les===S.les);
