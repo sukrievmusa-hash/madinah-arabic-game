@@ -2,6 +2,38 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<script>
+/* Анонимная статистика заходов для бота автора в Telegram: случайный id в браузере, без имён и IP.
+   Этот кусок стоит в самом начале страницы, чтобы увидеть и тех, кто закрыл её, не дождавшись загрузки.
+   Молчит при «Не отслеживать» и вне github.io; игре не мешает ни при каких ошибках. */
+(function(){
+  try{
+    if(!/\.github\.io$/.test(location.hostname))return;
+    if(navigator.doNotTrack==='1'||window.doNotTrack==='1')return;
+    var API='https://qvguiecmgleynqorexcs.supabase.co/functions/v1/synaq-pay',vid='';
+    try{vid=localStorage.getItem('madinah_vid')||'';
+      if(!/^[0-9a-f]{24}$/.test(vid)){var a=new Uint8Array(12);crypto.getRandomValues(a);
+        vid=Array.prototype.map.call(a,function(b){return('0'+b.toString(16)).slice(-2)}).join('');
+        localStorage.setItem('madinah_vid',vid)}}catch(e){vid=''}
+    if(!vid)return;
+    var src=(function(){var q=(new URLSearchParams(location.search).get('s')||'').toLowerCase();if(q)return q;
+      var h='';try{h=new URL(document.referrer).hostname}catch(e){}
+      if(!h||h===location.hostname)return'direct';
+      if(/tiktok/.test(h))return'tt';if(/instagram/.test(h))return'ig';if(/(^|\.)t\.me$|telegram/.test(h))return'tg';
+      if(/whatsapp|wa\.me/.test(h))return'wa';if(/google/.test(h))return'google';if(/youtube|youtu\.be/.test(h))return'yt';
+      return'other'})();
+    var m=Math.min(screen.width||0,screen.height||0),
+        app=!!(window.AndroidApp&&AndroidApp.isApp&&AndroidApp.isApp())||matchMedia('(display-mode: standalone)').matches,
+        dev=app?'app':m<600?'phone':m<1000?'tablet':'desktop';
+    function send(ev,secs){try{fetch(API,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'hit',site:'madinah',vid:vid,src:src,dev:dev,ev:ev,secs:secs||0})}).catch(function(){})}catch(e){}}
+    var done={};function once(ev){if(done[ev])return;done[ev]=1;send(ev,0)}
+    window.__mkt={send:send,once:once};
+    once('open');
+  }catch(e){}
+})();
+</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f4f46">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1981,30 +2013,11 @@ function finish(){
 save();home();
 </script>
 <script>
-/* Анонимная статистика заходов для бота автора в Telegram: случайный id в браузере, без имён и IP.
-   Считает заходы, шаги (занятие, видеоурок, اقرأ…) и сколько минут игра была открыта на экране.
-   Молчит при «Не отслеживать», вне github.io и без сети; игре не мешает ни при каких ошибках. */
+/* Продолжение статистики (см. начало страницы): шаги в игре, «экран показан», «нажал что-нибудь»
+   и сколько секунд игра была открыта на экране. */
 (function(){
   try{
-    if(!/\.github\.io$/.test(location.hostname))return;
-    if(navigator.doNotTrack==='1'||window.doNotTrack==='1')return;
-    var API='https://qvguiecmgleynqorexcs.supabase.co/functions/v1/synaq-pay',vid='';
-    try{vid=localStorage.getItem('madinah_vid')||'';
-      if(!/^[0-9a-f]{24}$/.test(vid)){var a=new Uint8Array(12);crypto.getRandomValues(a);
-        vid=Array.prototype.map.call(a,function(b){return('0'+b.toString(16)).slice(-2)}).join('');
-        localStorage.setItem('madinah_vid',vid)}}catch(e){vid=''}
-    if(!vid)return;
-    var src=(function(){var q=(new URLSearchParams(location.search).get('s')||'').toLowerCase();if(q)return q;
-      var h='';try{h=new URL(document.referrer).hostname}catch(e){}
-      if(!h||h===location.hostname)return'direct';
-      if(/tiktok/.test(h))return'tt';if(/instagram/.test(h))return'ig';if(/(^|\.)t\.me$|telegram/.test(h))return'tg';
-      if(/whatsapp|wa\.me/.test(h))return'wa';if(/google/.test(h))return'google';if(/youtube|youtu\.be/.test(h))return'yt';
-      return'other'})();
-    var m=Math.min(screen.width||0,screen.height||0),
-        dev=(typeof IS_APK!=='undefined'&&IS_APK)||matchMedia('(display-mode: standalone)').matches?'app':m<600?'phone':m<1000?'tablet':'desktop';
-    function send(ev,secs){try{fetch(API,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action:'hit',site:'madinah',vid:vid,src:src,dev:dev,ev:ev,secs:secs||0})}).catch(function(){})}catch(e){}}
-    var done={};function once(ev){if(done[ev])return;done[ev]=1;send(ev,0)}
+    var T=window.__mkt;if(!T)return;var send=T.send,once=T.once;
     /* сколько секунд игра открыта на экране; отправляем раз в минуту и при уходе со страницы */
     var acc=0;
     function flush(){if(acc>0){var s=acc;acc=0;send('ping',s)}}
@@ -2020,7 +2033,11 @@ save();home();
     wrap('ayatScreen',function(){once('ayat')});
     wrap('iqraShow',function(){once('iqra')});
     wrap('support',function(){once('support')});
-    document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest('a[href*=".apk"]');if(t)once('apk')},true);
+    document.addEventListener('click',function(e){
+      once('tap');
+      var t=e.target&&e.target.closest&&e.target.closest('a[href*=".apk"]');if(t)once('apk')},true);
+    /* «экран показан»: главная отрисована и страница на виду */
+    requestAnimationFrame(function(){requestAnimationFrame(function(){if(!document.hidden)once('shown')})});
     send('visit',0);
   }catch(e){}
 })();
