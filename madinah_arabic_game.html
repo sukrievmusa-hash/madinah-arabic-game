@@ -399,6 +399,12 @@ div.ab{cursor:default}
 .agrid .ar,.abig,.af .ar,.abc-h .ar{font-family:AmiriE,Amiri,"Noto Naskh Arabic",serif!important}
 .aspk{display:flex;justify-content:center}
 .ui-noanim,.ui-noanim *{transition:none!important}
+/* ===== исправления раскладки ===== */
+/* плитки букв: растут вместе со шрифтом, буквы обычным насхом (отдельные буквы в мусхафном шрифте сидят низко) */
+.letter{width:auto!important;height:auto!important;min-width:58px;min-height:62px;padding:0 12px 6px!important;line-height:1.75!important;font-family:AmiriE,Amiri,"Noto Naskh Arabic",serif!important;display:grid;place-items:center}
+.opts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opts.one{grid-template-columns:minmax(0,1fr)}
+.opt{min-width:0}
 /* ===== стиль арабского письма ===== */
 @font-face{font-family:MadinaHafs;src:url(fonts/kfgqpc-hafs-uthmanic.ttf) format("truetype");font-display:swap;size-adjust:118%}
 @font-face{font-family:TurkNaskh;src:url(fonts/scheherazade-new-400.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -530,8 +536,11 @@ function uiScale(){
     const px=todo.map(([el])=>parseFloat(getComputedStyle(el).fontSize));
     todo.forEach(([el,k],i)=>{if(!(px[i]>0))return;if(el.__fs0===undefined)el.__fs0=el.style.fontSize;
       el.style.fontSize=(px[i]*(k==='a'?fa:fr)).toFixed(2)+'px';uiScaled.push(el)});
-  }finally{uiBusy=false;requestAnimationFrame(()=>requestAnimationFrame(()=>H.classList.remove('ui-noanim')))}
+  }finally{uiBusy=false;uiFit();requestAnimationFrame(()=>requestAnimationFrame(()=>H.classList.remove('ui-noanim')))}
 }
+// если вариант ответа не помещается в половину ширины — варианты в одну колонку
+function uiFit(){for(const g of document.querySelectorAll('.opts')){g.classList.remove('one');
+  if([...g.children].some(o=>o.scrollWidth>o.clientWidth+2))g.classList.add('one')}}
 new MutationObserver(()=>uiScale()).observe(document.body,{childList:true,subtree:true,characterData:true});
 let uiRz=0;addEventListener('resize',()=>{clearTimeout(uiRz);uiRz=setTimeout(uiScale,150)});
 
@@ -1687,6 +1696,7 @@ function video(id){
 /* --- навигация по вопросам --- */
 const answered=q=>!!q&&((q.ans!=null)||q.done===true||q.rated!=null);
 function start(m){if(m==='vocab')return vocab();
+  {const x=modeById(m);if(x&&x.g&&!DMODE&&modeOff(x))return home()} // защита: грамматика без примеров в этом уроке
   if(m==='dmix'){const q=lesQueue(),wm=['trans','rtrans','build','cards'],seq=q.map((w,i)=>modeFor(w,wm[i%3],wm));
     R={m:seq[0],startId:'dmix',mix:seq,i:0,n:seq.length,qs:[],intros:0,queue:q,qi:0,again:new Set(),wm,dict:DMODE};return render()}
   DMODE=null;
