@@ -656,7 +656,7 @@ function openSettings(){
   <button class="btn ghost sm uirst" id="uirst">Вернуть как было</button>
   <div class="uisec"><p class="ul">Занятия</p>
   <label class="sw"><input type="checkbox" id="ru" ${S.ru?'checked':''}> Показывать перевод на русский</label>
-  <label class="sw"><input type="checkbox" id="iqon" ${S.iqra!==false?'checked':''}> Показывать суру «Читай», когда выхожу из занятия</label>
+  <label class="sw"><input type="checkbox" id="iqon" ${S.iqra===true?'checked':''}> Показывать суру «Читай», когда выхожу из занятия</label>
   <div class="sbtns"><button class="btn ghost sm" id="bkup">💾 Сохранить или перенести прогресс</button><button class="btn ghost sm" id="stest">🔊 Проверить звук</button><button class="btn ghost sm" id="mtest">🎤 Проверить микрофон</button><button class="btn ghost sm" id="reset">Сбросить прогресс</button></div>
   <div id="mres" class="mic-note" style="text-align:left;margin-top:6px"></div></div>${offlineHtml()}</div>`;
   const g=id=>document.getElementById(id);
@@ -1594,7 +1594,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 const AR_NUM='١٢٣٤٥';
 let iq=null;
 function sessionOpen(){return !!(R&&R.qs&&R.i<R.n&&!['blitz'].includes(R.startId))}
-function tryLeave(){if(sessionOpen()&&S.iqra!==false)return iqraShow();const v=R&&R.video,d=R&&R.dict;v?video(v):d&&!d.due?dictLes(d.v,d.les):home()}
+function tryLeave(){if(sessionOpen()&&S.iqra===true)return iqraShow();const v=R&&R.video,d=R&&R.dict;v?video(v):d&&!d.due?dictLes(d.v,d.les):home()}
 function iqraStop(){if(!iq)return;clearTimeout(iq.lt);iq.stopped=true;cancelAnimationFrame(iq.raf);clearTimeout(iq.tm);
   try{iq.a.pause();iq.a.removeAttribute('src');iq.a.load()}catch(e){}
   const o=$('#iqra');if(o)o.remove();document.removeEventListener('keydown',iq.key,true);iq=null}
