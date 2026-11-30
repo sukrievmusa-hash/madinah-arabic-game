@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<script>window.MK_BUILD="2026-11-30T19:08"</script>
 <script>
 /* Анонимная статистика заходов для бота автора в Telegram: случайный id в браузере, без имён и IP.
    Этот кусок стоит в самом начале страницы, чтобы увидеть и тех, кто закрыл её, не дождавшись загрузки.
@@ -662,7 +663,7 @@ function openSettings(){
   <label class="sw"><input type="checkbox" id="ru" ${S.ru?'checked':''}> Показывать перевод на русский</label>
   <label class="sw"><input type="checkbox" id="iqon" ${S.iqra===true?'checked':''}> Показывать суру «Читай», когда выхожу из занятия</label>
   <div class="sbtns"><button class="btn ghost sm" id="bkup">💾 Сохранить или перенести прогресс</button><button class="btn ghost sm" id="stest">🔊 Проверить звук</button><button class="btn ghost sm" id="mtest">🎤 Проверить микрофон</button><button class="btn ghost sm" id="reset">Сбросить прогресс</button></div>
-  <div id="mres" class="mic-note" style="text-align:left;margin-top:6px"></div></div>${offlineHtml()}</div>`;
+  <div id="mres" class="mic-note" style="text-align:left;margin-top:6px"></div></div>${offlineHtml()}<p class="hintw" style="text-align:center;font-size:var(--t-xs);margin:14px 0 0">Версия игры: ${window.MK_BUILD||'—'}</p></div>`;
   const g=id=>document.getElementById(id);
   o.querySelectorAll('.uith button').forEach(b=>b.onclick=()=>{uiTheme(b.dataset.t);uiSync()});
   uiArfBind(o);
@@ -703,6 +704,20 @@ function firstArf(){
 /* ===== работа без интернета и установка ===== */
 const PWA_OK=window.isSecureContext&&/^https?:$/.test(location.protocol)&&'serviceWorker'in navigator;
 if(PWA_OK)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+/* автообновление: если на сайте новая версия, а у человека открыта старая (приложение долго висело в фоне) — перезагрузить на главном экране */
+(function(){let last=0,pend=false;
+  function go(v){try{if(sessionStorage.getItem('mk_rl')===v)return;sessionStorage.setItem('mk_rl',v)}catch(e){}
+    if(document.getElementById('hgo'))return location.reload();
+    if(pend)return;pend=true;
+    const t=setInterval(()=>{if(!document.hidden&&document.getElementById('hgo')){clearInterval(t);location.reload()}},15000)}
+  async function chk(){if(!/^https?:$/.test(location.protocol)||!navigator.onLine||Date.now()-last<6e5)return;last=Date.now();
+    try{const r=await fetch('madinah_arabic_game.html',{cache:'no-store'});if(!r.ok||!r.body)return;
+      const rd=r.body.getReader(),dec=new TextDecoder();let s='';
+      for(let i=0;i<30;i++){const x=await rd.read();if(x.done)break;s+=dec.decode(x.value,{stream:true});
+        const m=/MK_BUILD="(\d{4}-\d\d-\d\dT\d\d:\d\d)"/.exec(s);
+        if(m){rd.cancel();if(m[1]!==window.MK_BUILD)go(m[1]);return}}
+      rd.cancel()}catch(e){}}
+  setTimeout(chk,4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})();
 let pwaPrompt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();pwaPrompt=e});
 const pwaInstalled=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let offBusy=false;
