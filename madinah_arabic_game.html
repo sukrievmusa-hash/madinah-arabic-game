@@ -426,9 +426,13 @@ details.hd .groups{margin-top:2px}
 .ht .hte{font-size:24px;line-height:1}
 .ht b{font-size:var(--t-m)}
 .ht small{font-size:var(--t-xs);color:var(--c-mute);line-height:1.25}
-.hdue2{display:flex;align-items:center;gap:10px;width:100%;min-height:var(--tap);margin-top:10px;padding:10px 14px;border:1.5px solid var(--c-accent);border-radius:var(--r-m);background:var(--c-warm);color:var(--c-ink);font:inherit;text-align:left;cursor:pointer}
-.hdue2 b{flex:1;font-size:var(--t-m)}
-.hdue2 .dueb{min-width:28px;height:28px;border-radius:14px;background:var(--c-accent-ink);color:var(--c-onp);display:grid;place-items:center;font-weight:700;font-size:var(--t-s);padding:0 8px}
+.hdue2{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin:0 0 10px;padding:10px 14px;border:2px solid var(--c-accent);border-radius:var(--r-l);background:var(--c-warm);color:var(--c-ink);font:inherit;text-align:left;cursor:pointer;box-shadow:0 4px 14px rgba(138,100,32,.22)}
+.hdue2 .hde{flex:none;font-size:26px;line-height:1}
+.hdue2 .hdt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.hdue2 b{font-size:var(--t-l,1.15rem);line-height:1.2}
+.hdue2 small{font-size:var(--t-s);line-height:1.3;color:var(--c-accent-ink)}
+.hdue2 .dueb{min-width:34px;height:34px;border-radius:17px;background:var(--c-accent-ink);color:var(--c-onp);display:grid;place-items:center;font-weight:700;font-size:var(--t-s);padding:0 10px}
+.hspace2{height:180px}
 .hmore2{margin-top:10px}
 .hmore2 .hdb>*+*{margin-top:8px}
 /* кнопка «Есть ошибки?» в шапке: заметная */
@@ -1263,7 +1267,6 @@ function home(){stopAyah();DMODE=null;
   const pool=WORDS.filter(inLes),m=pool.filter(w=>(S.box[w.ar]||0)>=4).length,live=allLive().length;
   const ci=contInfo(),dn=dueWords().length;
   app.innerHTML=`${welHtml()}
-  ${dn?`<button class="hdue2" id="hdue"><span>🔔</span><b>Повторить сегодня</b><span class="dueb">${dn}</span></button>`:''}
   <div class="htiles">
     <button class="ht" id="vids"><span class="hte">🎬</span><b>Видео</b><small>${vAll()} ${plUrok(vAll())}</small></button>
     <button class="ht" id="dict"><span class="hte">📒</span><b>Слова</b><small>${sl(DICT.length)}</small></button>
@@ -1283,8 +1286,8 @@ function home(){stopAyah();DMODE=null;
   <a class="hbook" href="https://t.me/arab_medinskiy_kurs" target="_blank" rel="noopener"><span class="hbe">📖</span><span class="hbt"><b>Книги в PDF</b><small>Telegram-канал курса</small></span><span class="hbg">↗</span></a>
   ${IS_ANDROID&&!IS_APK&&!pwaInstalled()?`<a class="hapk" style="margin-top:14px" href="${APK_URL}" download="medinskiy-kurs.apk"><span class="hae">📲</span><span class="hat"><b>Скачать приложение</b><small>Значок на экране · работает без интернета</small></span><span class="hag">⬇</span></a>`:''}
   <button class="hsrc" id="hsrc">Источники и разрешение</button>
-  <div class="hspace"></div>
-  <div class="hbar"><div class="hbi"><button class="hgo" id="hgo"><span class="hgt"><b>${ci?'Продолжить':'Начать урок 1'}</b><small>${ci?`${ci.t} · ${ci.d}`:'Видео и задания'}</small></span><span class="hgp">▶</span></button></div></div>
+  <div class="hspace${dn?' hspace2':''}"></div>
+  <div class="hbar"><div class="hbi">${dn?`<button class="hdue2" id="hdue"><span class="hde">🔁</span><span class="hdt"><b>Повторить, что не знаю</b><small>где ошибался и что пора освежить</small></span><span class="dueb">${dn}</span></button>`:''}<button class="hgo" id="hgo"><span class="hgt"><b>${ci?'Продолжить':'Начать урок 1'}</b><small>${ci?`${ci.t} · ${ci.d}`:'Видео и задания'}</small></span><span class="hgp">▶</span></button></div></div>
   `;
   $('#hgo').onclick=()=>{if(ci)ci.go();else video(1)};
   $('#hsrc').onclick=()=>sources();
