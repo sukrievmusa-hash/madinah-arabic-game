@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<script>window.MK_BUILD="2026-12-02T22:25"</script>
+<script>window.MK_BUILD="2026-12-02T22:50"</script>
 <script>
 /* Анонимная статистика заходов для бота автора в Telegram: случайный id в браузере, без имён и IP.
    Этот кусок стоит в самом начале страницы, чтобы увидеть и тех, кто закрыл её, не дождавшись загрузки.
@@ -678,7 +678,7 @@ function openSettings(){
   <div class="uisec"><p class="ul">Занятия</p>
   <label class="sw"><input type="checkbox" id="ru" ${S.ru?'checked':''}> Показывать перевод на русский</label>
   <label class="sw"><input type="checkbox" id="iqon" ${S.iqra===true?'checked':''}> Показывать суру «Читай», когда выхожу из занятия</label>
-  <div class="sbtns"><button class="btn ghost sm" id="bkup">👤 Аккаунт и сохранение прогресса</button><button class="btn ghost sm" id="stest">🔊 Проверить звук</button><button class="btn ghost sm" id="mtest">🎤 Проверить микрофон</button><button class="btn ghost sm" id="reset">Сбросить прогресс</button></div>
+  <div class="sbtns"><button class="btn ghost sm" id="bkup">📧 Сохранение прогресса по почте</button><button class="btn ghost sm" id="stest">🔊 Проверить звук</button><button class="btn ghost sm" id="mtest">🎤 Проверить микрофон</button><button class="btn ghost sm" id="reset">Сбросить прогресс</button></div>
   <div id="mres" class="mic-note" style="text-align:left;margin-top:6px"></div></div>${offlineHtml()}<p class="hintw" style="text-align:center;font-size:var(--t-xs);margin:14px 0 0">Версия игры: ${window.MK_BUILD||'—'}</p></div>`;
   const g=id=>document.getElementById(id);
   o.querySelectorAll('.uith button').forEach(b=>b.onclick=()=>{uiTheme(b.dataset.t);uiSync()});
@@ -1516,7 +1516,7 @@ const clSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(
 const clCode=()=>clGet('mkcloud');
 const clFmt=c=>(c||'').replace(/(.{4})(?=.)/g,'$1-');
 const clNorm=t=>(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-const clOk=c=>/^[A-HJ-NP-Z2-9]{12}$/.test(c||'');
+const clOk=c=>/^([A-HJ-NP-Z2-9]{12}|M[0-9A-F]{64})$/.test(c||'');
 function clNew(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=new Uint8Array(12);crypto.getRandomValues(b);return [...b].map(x=>A[x&31]).join('')}
 async function clRpc(fn,body,keep){const r=await fetch(CL.url+fn,{method:'POST',keepalive:!!keep,cache:'no-store',
   headers:{'Content-Type':'application/json',apikey:CL.key},body:JSON.stringify(body)});if(!r.ok)throw new Error('cloud '+r.status);return r.json()}
@@ -1542,53 +1542,70 @@ setTimeout(clSync,1500);
 function clStatus(msg){const el=document.getElementById('clst');if(!el)return;
   if(msg){el.textContent=msg;return}const t=+clGet('mkcloud_t');
   el.textContent=t?'✅ Сохранено в облаке: '+new Date(t).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'Ещё не сохранялось'}
-function clRender(){const box=document.getElementById('clbox');if(!box)return;const c=clCode();
-  if(clOk(c)){box.innerHTML=`<div class="suph">👤 Аккаунт создан</div>
-    <div>Ваш ключ входа:</div><div dir="ltr" style="font:700 26px/1.2 var(--f-ui);letter-spacing:2px;user-select:all">${clFmt(c)}</div>
-    <div class="supnote">Запишите ключ или отправьте себе. По нему прогресс откроется на любом телефоне, планшете или в браузере. Прогресс сохраняется сам.</div>
-    <button class="btn" id="clcopy">📋 Скопировать ключ</button><button class="btn ghost" id="clnow">☁️ Сохранить сейчас</button>
-    <div class="supnote" id="clst"></div><button class="btn ghost sm" id="cloff">Выйти из аккаунта на этом устройстве</button>`;
+/* вход по почте: почта не уходит на сервер — из неё делается отпечаток SHA-256 (M + 64 знака), он и есть ключ */
+const clMail=()=>clGet('mkcloud_mail');
+function clMailNorm(t){let m=(t||'').trim().toLowerCase().replace(/\s+/g,'');const i=m.lastIndexOf('@');if(i<1)return '';
+  let u=m.slice(0,i),d=m.slice(i+1);if(!/^[^@]+\.[a-z]{2,}$/.test(d))return '';
+  if(d==='gmail.com'||d==='googlemail.com'){d='gmail.com';u=u.split('+')[0].replace(/\./g,'')}
+  return u?u+'@'+d:''}
+async function clMailCode(m){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('madinah:'+m));
+  return 'M'+[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()}
+/* общий вход: есть прогресс на сервере — берём его (если тут слов больше — спросим), нет — сохраняем текущий */
+async function clLogin(raw,st,btn){const m=clMailNorm(raw);
+  if(!m){st('❌ Проверьте почту, например: name@gmail.com');return}
+  if(btn&&btn._m!==m){delete btn.dataset.sure;btn._r=null}
+  if(btn&&btn.dataset.sure&&btn._r){clSet('mkcloud',btn._c);clSet('mkcloud_mail',m);clApply(btn._r.data,btn._r.t);return}
+  st('Подключаю…');if(btn)btn.disabled=true;
+  try{const c=await clMailCode(m),r=await clRpc('madinah_load',{p_code:c});
+    if(r&&r.data&&r.data.data){const srv=clCount(r.data),loc=Object.keys(S.box).length;
+      if(loc>srv&&btn){btn._m=m;btn._c=c;btn._r=r;btn.dataset.sure='1';btn.textContent='Да, загрузить из почты';
+        st(`На этой почте сохранено ${sl(srv)}, а здесь — ${sl(loc)}. Загрузить прогресс с почты? Прогресс на этом устройстве заменится.`);return}
+      clSet('mkcloud',c);clSet('mkcloud_mail',m);clApply(r.data,r.t);return}
+    clSet('mkcloud',c);clSet('mkcloud_mail',m);
+    if(await clPush()){clSet(CLH_KEY,null);home()}else{clSet('mkcloud',null);clSet('mkcloud_mail',null);st('❌ Нет связи с интернетом. Попробуйте ещё раз')}}
+  catch(e){st('❌ Нет связи с интернетом. Попробуйте ещё раз')}finally{if(btn)btn.disabled=false}}
+function clRender(){const box=document.getElementById('clbox');if(!box)return;const c=clCode(),m=clMail();
+  if(clOk(c)){box.innerHTML=`<div class="suph">✅ Прогресс сохраняется</div>
+    ${m?`<div>Почта: <b dir="ltr">${m.replace(/[<>&"]/g,'')}</b></div><div class="supnote">На другом телефоне или планшете просто введите эту же почту — прогресс откроется.</div>`
+       :`<div>Ваш ключ входа:</div><div dir="ltr" style="font:700 22px/1.2 var(--f-ui);letter-spacing:2px;user-select:all">${clFmt(c)}</div>`}
+    <button class="btn ghost" id="clnow">☁️ Сохранить сейчас</button>
+    <div class="supnote" id="clst"></div><button class="btn ghost sm" id="cloff">Выйти на этом устройстве</button>`;
     clStatus();
-    $('#clcopy').onclick=()=>{const k=clFmt(c);const ok=()=>clStatus('Ключ скопирован ✓');
-      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(k).then(ok,()=>clStatus('Ключ: '+k));else clStatus('Ключ: '+k)};
     $('#clnow').onclick=async()=>{clStatus('Сохраняю…');await clPush()};
-    $('#cloff').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Точно выйти? Сначала запишите ключ!';return}
-      clSet('mkcloud',null);clSet('mkcloud_t',null);clSet('mkcloud_dirty',null);clRender()};
+    $('#cloff').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Точно выйти?';return}
+      clSet('mkcloud',null);clSet('mkcloud_mail',null);clSet('mkcloud_t',null);clSet('mkcloud_dirty',null);clRender()};
     return}
-  box.innerHTML=`<div class="suph">👤 Аккаунт</div>
-    <div class="supnote">Прогресс будет храниться в интернете по личному ключу — не пропадёт, даже если удалить приложение или сменить телефон.</div>
-    <button class="btn" id="clon">Создать аккаунт</button>
-    <div class="supnote" style="margin-top:6px">Уже есть аккаунт? Введите ключ входа:</div>
-    <input id="clin" class="vq" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" style="font:600 20px var(--f-ui);letter-spacing:2px;text-align:center">
-    <button class="btn ghost" id="clgo">Войти по ключу</button><div class="supnote" id="clst"></div>`;
-  $('#clon').onclick=async e=>{const b=e.currentTarget;b.disabled=true;clStatus('Создаю аккаунт…');const k=clNew();clSet('mkcloud',k);
-    if(await clPush()){clRender()}else{clSet('mkcloud',null);b.disabled=false;clStatus('❌ Нет связи с интернетом. Попробуйте ещё раз')}};
-  $('#clin').oninput=()=>{const g=$('#clgo');delete g.dataset.sure;g._r=null;g.textContent='Войти по ключу'};
-  $('#clgo').onclick=async e=>{const b=e.currentTarget,k=clNorm($('#clin').value);
-    if(b.dataset.sure&&b._r){clSet('mkcloud',k);clApply(b._r.data,b._r.t);return}
-    if(!clOk(k)){clStatus('❌ Ключ — 12 букв и цифр, например ABCD-EFGH-2345');return}
-    clStatus('Ищу…');try{const r=await clRpc('madinah_load',{p_code:k});
-      if(!r||!r.data||!r.data.data){clStatus('❌ Такой ключ не найден. Проверьте буквы');return}
-      b._r=r;b.dataset.sure='1';b.textContent='Точно загрузить';
-      clStatus(`Найден прогресс: ${sl(clCount(r.data))}. Нажмите ещё раз — прогресс на этом устройстве заменится.`)}
-    catch(x){clStatus('❌ Нет связи с интернетом')}};
+  box.innerHTML=`<div class="suph">📧 Сохранять прогресс по почте</div>
+    <div class="supnote">Введите свою почту (Gmail или любую) — прогресс сохранится и откроется на любом устройстве по этой же почте. Пароль не нужен.</div>
+    <input id="clin" class="vq" type="email" inputmode="email" dir="ltr" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@gmail.com" style="font:600 18px var(--f-ui);text-align:center">
+    <button class="btn" id="clgo">Сохранять прогресс</button><div class="supnote" id="clst"></div>
+    <details class="supnote"><summary>У меня старый ключ входа</summary>
+    <input id="clkey" class="vq" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" style="font:600 18px var(--f-ui);letter-spacing:2px;text-align:center;margin-top:6px">
+    <button class="btn ghost sm" id="clkgo">Войти по ключу</button></details>`;
+  $('#clgo').onclick=e=>clLogin($('#clin').value,t=>clStatus(t),e.currentTarget);
+  $('#clin').onkeydown=e=>{if(e.key==='Enter')$('#clgo').click()};
+  $('#clkgo').onclick=async()=>{const k=clNorm($('#clkey').value);if(!clOk(k)){clStatus('❌ Ключ — 12 букв и цифр');return}
+    clStatus('Ищу…');try{const r=await clRpc('madinah_load',{p_code:k});if(!r||!r.data||!r.data.data){clStatus('❌ Такой ключ не найден');return}
+      clSet('mkcloud',k);clApply(r.data,r.t)}catch(x){clStatus('❌ Нет связи с интернетом')}};
 }
-/* подсказка на главной: один раз, когда уже есть что терять */
+/* подсказка на главной: поле почты прямо на карточке */
 const CLH_KEY='mkcloud_hint';
 function clCard(){try{if(clOk(clCode()))return '';const h=+localStorage.getItem(CLH_KEY)||0;if(h&&Date.now()-h<3*864e5)return ''}catch(e){return ''}
   return `<section class="hann" id="clh"><button class="hanx" id="clhx" aria-label="Напомнить позже">✕</button>
-  <h2>👤 Создайте аккаунт</h2><p>Чтобы прогресс не пропал при удалении приложения, очистке браузера или смене телефона — создайте аккаунт. Это бесплатно и занимает одно нажатие, без почты и пароля.</p>
-  <div class="hanb"><button class="btn sm" id="clhgo">Создать аккаунт</button><button class="btn ghost sm" id="clhin">У меня уже есть ключ</button></div></section>`}
+  <h2>📧 Сохраните прогресс</h2><p>Введите почту — и прогресс не пропадёт, даже если удалить приложение или сменить телефон. Пароль не нужен.</p>
+  <input id="clhm" class="vq" type="email" inputmode="email" dir="ltr" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@gmail.com" style="font:600 18px var(--f-ui);text-align:center;width:100%;margin:6px 0">
+  <div class="hanb"><button class="btn sm" id="clhgo">Сохранить</button></div><p id="clhst" style="margin:6px 0 0"></p></section>`}
 function clCardBind(){const x=document.getElementById('clhx');if(!x)return;
   x.onclick=()=>{clSet(CLH_KEY,Date.now());const a=document.getElementById('clh');if(a)a.remove()}; // напомнит снова через 3 дня
-  document.getElementById('clhgo').onclick=()=>{backupScreen();const b=document.getElementById('clon');if(b)b.click()};
-  document.getElementById('clhin').onclick=()=>{backupScreen();const i=document.getElementById('clin');if(i){i.scrollIntoView({block:'center'});i.focus()}}}
+  const st=t=>{const e=document.getElementById('clhst');if(e)e.textContent=t};
+  const go=document.getElementById('clhgo');go.onclick=()=>clLogin(document.getElementById('clhm').value,st,go);
+  document.getElementById('clhm').onkeydown=e=>{if(e.key==='Enter')go.click()}}
 function backupScreen(){
   closeSettings();setKeys(null);R=null;
   const learned=Object.keys(S.box).filter(k=>S.box[k]>=4).length,met=Object.keys(S.box).length;
   app.innerHTML=`<div class="top"><button class="back" id="bk">← Назад</button></div>
-  <h1>👤 Аккаунт</h1>
-  <p class="sub">Без аккаунта прогресс хранится только на этом устройстве. С аккаунтом он сохраняется в интернете и открывается на любом устройстве по ключу.</p>
+  <h1>📧 Сохранение прогресса</h1>
+  <p class="sub">Без почты прогресс хранится только на этом устройстве. С почтой он сохраняется в интернете и открывается на любом устройстве.</p>
   <div class="supbox" style="gap:10px;margin-bottom:16px" id="clbox"></div>
   <h2 class="ph">Или файлом / кодом</h2>
   <div class="supbox" style="gap:10px"><div class="suph">Сейчас: встречались ${sl(met)}, знаете уверенно ${learned}</div>
