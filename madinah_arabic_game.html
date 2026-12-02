@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<script>window.MK_BUILD="2026-12-02T21:10"</script>
+<script>window.MK_BUILD="2026-12-02T22:25"</script>
 <script>
 /* Анонимная статистика заходов для бота автора в Telegram: случайный id в браузере, без имён и IP.
    Этот кусок стоит в самом начале страницы, чтобы увидеть и тех, кто закрыл её, не дождавшись загрузки.
@@ -678,7 +678,7 @@ function openSettings(){
   <div class="uisec"><p class="ul">Занятия</p>
   <label class="sw"><input type="checkbox" id="ru" ${S.ru?'checked':''}> Показывать перевод на русский</label>
   <label class="sw"><input type="checkbox" id="iqon" ${S.iqra===true?'checked':''}> Показывать суру «Читай», когда выхожу из занятия</label>
-  <div class="sbtns"><button class="btn ghost sm" id="bkup">💾 Сохранить или перенести прогресс</button><button class="btn ghost sm" id="stest">🔊 Проверить звук</button><button class="btn ghost sm" id="mtest">🎤 Проверить микрофон</button><button class="btn ghost sm" id="reset">Сбросить прогресс</button></div>
+  <div class="sbtns"><button class="btn ghost sm" id="bkup">👤 Аккаунт и сохранение прогресса</button><button class="btn ghost sm" id="stest">🔊 Проверить звук</button><button class="btn ghost sm" id="mtest">🎤 Проверить микрофон</button><button class="btn ghost sm" id="reset">Сбросить прогресс</button></div>
   <div id="mres" class="mic-note" style="text-align:left;margin-top:6px"></div></div>${offlineHtml()}<p class="hintw" style="text-align:center;font-size:var(--t-xs);margin:14px 0 0">Версия игры: ${window.MK_BUILD||'—'}</p></div>`;
   const g=id=>document.getElementById(id);
   o.querySelectorAll('.uith button').forEach(b=>b.onclick=()=>{uiTheme(b.dataset.t);uiSync()});
@@ -1543,25 +1543,25 @@ function clStatus(msg){const el=document.getElementById('clst');if(!el)return;
   if(msg){el.textContent=msg;return}const t=+clGet('mkcloud_t');
   el.textContent=t?'✅ Сохранено в облаке: '+new Date(t).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'Ещё не сохранялось'}
 function clRender(){const box=document.getElementById('clbox');if(!box)return;const c=clCode();
-  if(clOk(c)){box.innerHTML=`<div class="suph">☁️ Облачное сохранение включено</div>
-    <div>Ваш ключ:</div><div dir="ltr" style="font:700 26px/1.2 var(--f-ui);letter-spacing:2px;user-select:all">${clFmt(c)}</div>
+  if(clOk(c)){box.innerHTML=`<div class="suph">👤 Аккаунт создан</div>
+    <div>Ваш ключ входа:</div><div dir="ltr" style="font:700 26px/1.2 var(--f-ui);letter-spacing:2px;user-select:all">${clFmt(c)}</div>
     <div class="supnote">Запишите ключ или отправьте себе. По нему прогресс откроется на любом телефоне, планшете или в браузере. Прогресс сохраняется сам.</div>
     <button class="btn" id="clcopy">📋 Скопировать ключ</button><button class="btn ghost" id="clnow">☁️ Сохранить сейчас</button>
-    <div class="supnote" id="clst"></div><button class="btn ghost sm" id="cloff">Отключить на этом устройстве</button>`;
+    <div class="supnote" id="clst"></div><button class="btn ghost sm" id="cloff">Выйти из аккаунта на этом устройстве</button>`;
     clStatus();
     $('#clcopy').onclick=()=>{const k=clFmt(c);const ok=()=>clStatus('Ключ скопирован ✓');
       if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(k).then(ok,()=>clStatus('Ключ: '+k));else clStatus('Ключ: '+k)};
     $('#clnow').onclick=async()=>{clStatus('Сохраняю…');await clPush()};
-    $('#cloff').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Точно отключить? Запишите ключ!';return}
+    $('#cloff').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Точно выйти? Сначала запишите ключ!';return}
       clSet('mkcloud',null);clSet('mkcloud_t',null);clSet('mkcloud_dirty',null);clRender()};
     return}
-  box.innerHTML=`<div class="suph">☁️ Облачное сохранение</div>
+  box.innerHTML=`<div class="suph">👤 Аккаунт</div>
     <div class="supnote">Прогресс будет храниться в интернете по личному ключу — не пропадёт, даже если удалить приложение или сменить телефон.</div>
-    <button class="btn" id="clon">☁️ Включить</button>
-    <div class="supnote" style="margin-top:6px">Уже есть ключ с другого устройства?</div>
+    <button class="btn" id="clon">Создать аккаунт</button>
+    <div class="supnote" style="margin-top:6px">Уже есть аккаунт? Введите ключ входа:</div>
     <input id="clin" class="vq" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" style="font:600 20px var(--f-ui);letter-spacing:2px;text-align:center">
     <button class="btn ghost" id="clgo">Войти по ключу</button><div class="supnote" id="clst"></div>`;
-  $('#clon').onclick=async e=>{const b=e.currentTarget;b.disabled=true;clStatus('Создаю ключ…');const k=clNew();clSet('mkcloud',k);
+  $('#clon').onclick=async e=>{const b=e.currentTarget;b.disabled=true;clStatus('Создаю аккаунт…');const k=clNew();clSet('mkcloud',k);
     if(await clPush()){clRender()}else{clSet('mkcloud',null);b.disabled=false;clStatus('❌ Нет связи с интернетом. Попробуйте ещё раз')}};
   $('#clin').oninput=()=>{const g=$('#clgo');delete g.dataset.sure;g._r=null;g.textContent='Войти по ключу'};
   $('#clgo').onclick=async e=>{const b=e.currentTarget,k=clNorm($('#clin').value);
@@ -1575,19 +1575,20 @@ function clRender(){const box=document.getElementById('clbox');if(!box)return;co
 }
 /* подсказка на главной: один раз, когда уже есть что терять */
 const CLH_KEY='mkcloud_hint';
-function clCard(){try{if(clOk(clCode())||localStorage.getItem(CLH_KEY)||Object.keys(S.box).length<5)return ''}catch(e){return ''}
-  return `<section class="hann" id="clh"><button class="hanx" id="clhx" aria-label="Закрыть">✕</button>
-  <h2>☁️ Не потеряйте прогресс</h2><p>Включите облачное сохранение — прогресс останется, даже если удалить приложение или сменить телефон.</p>
-  <div class="hanb"><button class="btn sm" id="clhgo">Включить</button></div></section>`}
+function clCard(){try{if(clOk(clCode()))return '';const h=+localStorage.getItem(CLH_KEY)||0;if(h&&Date.now()-h<3*864e5)return ''}catch(e){return ''}
+  return `<section class="hann" id="clh"><button class="hanx" id="clhx" aria-label="Напомнить позже">✕</button>
+  <h2>👤 Создайте аккаунт</h2><p>Чтобы прогресс не пропал при удалении приложения, очистке браузера или смене телефона — создайте аккаунт. Это бесплатно и занимает одно нажатие, без почты и пароля.</p>
+  <div class="hanb"><button class="btn sm" id="clhgo">Создать аккаунт</button><button class="btn ghost sm" id="clhin">У меня уже есть ключ</button></div></section>`}
 function clCardBind(){const x=document.getElementById('clhx');if(!x)return;
-  x.onclick=()=>{clSet(CLH_KEY,'1');const a=document.getElementById('clh');if(a)a.remove()};
-  document.getElementById('clhgo').onclick=()=>{clSet(CLH_KEY,'1');backupScreen()}}
+  x.onclick=()=>{clSet(CLH_KEY,Date.now());const a=document.getElementById('clh');if(a)a.remove()}; // напомнит снова через 3 дня
+  document.getElementById('clhgo').onclick=()=>{backupScreen();const b=document.getElementById('clon');if(b)b.click()};
+  document.getElementById('clhin').onclick=()=>{backupScreen();const i=document.getElementById('clin');if(i){i.scrollIntoView({block:'center'});i.focus()}}}
 function backupScreen(){
   closeSettings();setKeys(null);R=null;
   const learned=Object.keys(S.box).filter(k=>S.box[k]>=4).length,met=Object.keys(S.box).length;
   app.innerHTML=`<div class="top"><button class="back" id="bk">← Назад</button></div>
-  <h1>💾 Сохранить прогресс</h1>
-  <p class="sub">Без сохранения прогресс хранится только на этом устройстве. Включите облако — и он не потеряется.</p>
+  <h1>👤 Аккаунт</h1>
+  <p class="sub">Без аккаунта прогресс хранится только на этом устройстве. С аккаунтом он сохраняется в интернете и открывается на любом устройстве по ключу.</p>
   <div class="supbox" style="gap:10px;margin-bottom:16px" id="clbox"></div>
   <h2 class="ph">Или файлом / кодом</h2>
   <div class="supbox" style="gap:10px"><div class="suph">Сейчас: встречались ${sl(met)}, знаете уверенно ${learned}</div>
