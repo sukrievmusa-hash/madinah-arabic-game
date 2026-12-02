@@ -2,17 +2,12 @@ package kz.musa.madinahkurs;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.PendingIntent;
 import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
-import android.content.BroadcastReceiver;
-import android.content.ComponentName;
-import android.content.Context;
-import android.content.IntentFilter;
-import android.content.pm.PackageInstaller;
-import android.provider.Settings;
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -21,9 +16,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
-import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
-import android.speech.SpeechRecognizer;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -42,9 +35,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -53,23 +43,31 @@ import java.util.ArrayList;
 /**
  * Приложение «Мединский курс»: показывает игру с сайта.
  * Игра обновляется сама (берётся с сайта), без интернета работает из сохранённого (service worker).
+ *
+ * Безопасность: никаких опасных разрешений (нет записи звука, нет установки приложений) —
+ * голос распознаёт окно Google, обновление скачивается через браузер. Мост AndroidApp
+ * отвечает только своей странице игры, все вызовы WebView — из главного потока.
  */
 public class MainActivity extends Activity {
     static final String HOST = "sukrievmusa-hash.github.io";
     static final String PATH = "/madinah-arabic-game/";
     static final String START = "https://" + HOST + PATH + "madinah_arabic_game.html";
     static final int PICK_FILE = 7;
-    static final int REQ_MIC = 8;
+    static final int REQ_SPEECH = 8;
     static final int REQ_NOTIF = 9;
-    static final String ACT_INSTALL = "kz.musa.madinahkurs.INSTALL_DONE";
+    static final int MAX_SAVE = 5 * 1024 * 1024; // файл прогресса не больше 5 МБ
 
     WebView web;
     FrameLayout root;
     View fullView;
     WebChromeClient.CustomViewCallback fullCb;
     ValueCallback<Uri[]> fileCb;
-    SpeechRecognizer sr;      // встроенное распознавание речи Android (в WebView своего нет)
-    String pendingLang;
+    volatile boolean ownPage; // true, только когда открыта наша страница игры
+
+    static boolean isOurs(Uri u) {
+        return u != null && "https".equals(u.getScheme()) && HOST.equals(u.getHost())
+                && u.getPath() != null && u.getPath().startsWith(PATH);
+    }
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -90,6 +88,12 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setTextZoom(100); // размер текста задаётся в настройках игры
         s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setGeolocationEnabled(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setSupportMultipleWindows(false);
+        s.setJavaScriptCanOpenWindowsAutomatically(false);
+        if (Build.VERSION.SDK_INT >= 26) s.setSafeBrowsingEnabled(true);
         s.setUserAgentString(s.getUserAgentString() + " MedinskiyKursApp/1");
         web.setBackgroundColor(Color.parseColor("#F4F0E6"));
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
@@ -98,9 +102,14 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 Uri u = req.getUrl();
-                if ("https".equals(u.getScheme()) && HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith(PATH)) return false;
-                openOutside(u);
+                if (isOurs(u)) return false;
+                if (req.isForMainFrame()) openOutside(u); // чужие ссылки — во внешнем браузере
                 return true;
+            }
+
+            @Override
+            public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) {
+                ownPage = isOurs(Uri.parse(url));
             }
 
             @Override
@@ -140,6 +149,11 @@ public class MainActivity extends Activity {
         else web.loadUrl(START);
     }
 
+    /** Выполнить JS в странице — всегда из главного потока. */
+    void evalJs(String code) {
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript(code, null); });
+    }
+
     void hideFull() {
         if (fullView == null) return;
         root.removeView(fullView);
@@ -151,8 +165,27 @@ public class MainActivity extends Activity {
     }
 
     void openOutside(Uri u) {
+        String sc = u.getScheme();
+        if (!"https".equals(sc) && !"http".equals(sc) && !"tel".equals(sc) && !"mailto".equals(sc)) return; // никаких intent:// и прочих схем
         try { startActivity(new Intent(Intent.ACTION_VIEW, u)); }
         catch (ActivityNotFoundException e) { Toast.makeText(this, "Нет приложения, чтобы открыть ссылку", Toast.LENGTH_SHORT).show(); }
+    }
+
+    // ---------- голос: окно распознавания Google, приложению не нужен доступ к микрофону ----------
+    void nsr(String type, String json) { evalJs("window.__nsr&&window.__nsr('" + type + "'," + json + ")"); }
+
+    void startListen(String lang) {
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
+        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+        i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Скажите слово по-арабски");
+        try {
+            startActivityForResult(i, REQ_SPEECH);
+            nsr("ready", "null");
+        } catch (ActivityNotFoundException e) {
+            nsr("error", "\"language-not-supported\"");
+        }
     }
 
     @Override
@@ -163,7 +196,25 @@ public class MainActivity extends Activity {
             fileCb = null;
             return;
         }
+        if (req == REQ_SPEECH) {
+            ArrayList<String> r = (res == RESULT_OK && data != null) ? data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null;
+            if (r != null && !r.isEmpty()) nsr("result", new JSONArray(r).toString());
+            else nsr("error", "\"no-speech\"");
+            return;
+        }
         super.onActivityResult(req, res, data);
+    }
+
+    // ---------- обновления: проверка + уведомление; скачивание — через браузер ----------
+    void setupUpdates() {
+        try { // фоновая проверка раз в 12 часов (работает и при закрытом приложении)
+            JobScheduler js = (JobScheduler) getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            if (js != null && js.getPendingJob(1) == null)
+                js.schedule(new JobInfo.Builder(1, new ComponentName(this, UpdateJob.class))
+                        .setPeriodic(12L * 60 * 60 * 1000).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+        } catch (Exception ignored) { }
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
     }
 
     @Override
@@ -178,150 +229,22 @@ public class MainActivity extends Activity {
         });
     }
 
-
-    // ---------- голосовой ввод: игре в WebView нужен свой «слух», его даёт Android ----------
-    void js(String type, String json) {
-        web.evaluateJavascript("window.__nsr&&window.__nsr('" + type + "'," + json + ")", null);
-    }
-
-    void startListen(String lang) {
-        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            pendingLang = lang;
-            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC); // окно «Разрешить» — один раз
-            return;
-        }
-        killSr();
-        sr = SpeechRecognizer.createSpeechRecognizer(this);
-        sr.setRecognitionListener(new RecognitionListener() {
-            public void onReadyForSpeech(Bundle b) { js("ready", "null"); }
-            public void onBeginningOfSpeech() { js("speech", "null"); }
-            public void onRmsChanged(float v) { }
-            public void onBufferReceived(byte[] b) { }
-            public void onEndOfSpeech() { js("speechend", "null"); }
-            public void onPartialResults(Bundle b) { }
-            public void onEvent(int t, Bundle b) { }
-            public void onError(int e) { js("error", JSONObject.quote(errName(e))); }
-            public void onResults(Bundle b) {
-                ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                js("result", new JSONArray(r == null ? new ArrayList<String>() : r).toString());
-            }
-        });
-        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
-        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
-        i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
-        sr.startListening(i);
-    }
-
-    static String errName(int e) {
-        switch (e) {
-            case SpeechRecognizer.ERROR_NO_MATCH: return "nomatch";
-            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: return "no-speech";
-            case SpeechRecognizer.ERROR_NETWORK:
-            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
-            case SpeechRecognizer.ERROR_SERVER: return "network";
-            case SpeechRecognizer.ERROR_AUDIO: return "audio-capture";
-            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: return "not-allowed";
-            case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: return "audio-capture";
-            case 12: case 13: return "language-not-supported"; // ERROR_LANGUAGE_NOT_SUPPORTED / UNAVAILABLE (API 31)
-            default: return "error-" + e;
-        }
-    }
-
-    void killSr() {
-        if (sr != null) { try { sr.cancel(); sr.destroy(); } catch (Exception ignored) { } sr = null; }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
-        if (req == REQ_MIC) {
-            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED && pendingLang != null) startListen(pendingLang);
-            else js("error", "\"not-allowed\"");
-            pendingLang = null;
-            return;
-        }
-        super.onRequestPermissionsResult(req, perms, res);
-    }
-
-    @Override
-    protected void onDestroy() { killSr(); super.onDestroy(); }
-
-
-    // ---------- обновления приложения ----------
-    void evalJs(String code) { web.evaluateJavascript(code, null); }
-
-    void setupUpdates() {
-        try { // фоновая проверка раз в 12 часов (работает и при закрытом приложении)
-            JobScheduler js = (JobScheduler) getSystemService(Context.JOB_SCHEDULER_SERVICE);
-            if (js != null && js.getPendingJob(1) == null)
-                js.schedule(new JobInfo.Builder(1, new ComponentName(this, UpdateJob.class))
-                        .setPeriodic(12L * 60 * 60 * 1000).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
-        } catch (Exception ignored) { }
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF); // разрешить уведомления
-        BroadcastReceiver r = new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context c, Intent i) {
-                int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -1);
-                if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                    Intent ask = i.getParcelableExtra(Intent.EXTRA_INTENT);
-                    if (ask != null) { ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(ask); evalJs("window.__updState&&__updState('install')"); }
-                } else if (st != PackageInstaller.STATUS_SUCCESS) {
-                    evalJs("window.__updState&&__updState('fail')");
-                }
-            }
-        };
-        IntentFilter f = new IntentFilter(ACT_INSTALL);
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(r, f, Context.RECEIVER_NOT_EXPORTED);
-        else registerReceiver(r, f);
-    }
-
-    /** Скачать APK с сайта игры и установить (Android спросит подтверждение). */
-    void downloadAndInstall(String url) {
-        try {
-            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-                runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))));
-                evalJs("window.__updState&&__updState('perm')");
-                return;
-            }
-            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-            c.setConnectTimeout(15000);
-            c.setReadTimeout(30000);
-            long total = c.getContentLength();
-            PackageInstaller pi = getPackageManager().getPackageInstaller();
-            int id = pi.createSession(new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL));
-            try (PackageInstaller.Session s = pi.openSession(id)) {
-                try (InputStream in = c.getInputStream(); OutputStream out = s.openWrite("update", 0, total > 0 ? total : -1)) {
-                    byte[] buf = new byte[32768];
-                    long got = 0;
-                    int n, last = -1;
-                    while ((n = in.read(buf)) > 0) {
-                        out.write(buf, 0, n);
-                        got += n;
-                        int pct = total > 0 ? (int) (got * 100 / total) : 0;
-                        if (pct != last) { last = pct; evalJs("window.__updState&&__updState('progress'," + pct + ")"); }
-                    }
-                    s.fsync(out);
-                }
-                Intent done = new Intent(ACT_INSTALL).setPackage(getPackageName());
-                int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-                s.commit(PendingIntent.getBroadcast(this, id, done, fl).getIntentSender());
-            }
-        } catch (Exception e) {
-            evalJs("window.__updState&&__updState('fail')");
-        }
-    }
-
     @Override
     protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
 
     @Override
-    protected void onPause() { super.onPause(); web.onPause(); killSr(); }
+    protected void onPause() { super.onPause(); web.onPause(); }
 
     @Override
     protected void onResume() { super.onResume(); web.onResume(); }
 
+    @Override
+    protected void onDestroy() {
+        if (web != null) { web.removeJavascriptInterface("AndroidApp"); web.destroy(); web = null; }
+        super.onDestroy();
+    }
+
+    /** Мост для игры. Каждый метод работает, только если открыта наша страница. */
     class Bridge {
         @JavascriptInterface
         public boolean isApp() { return true; }
@@ -329,33 +252,41 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public int versionCode() { return Upd.code(MainActivity.this); }
 
+        @JavascriptInterface
+        public boolean hasSpeech() {
+            return ownPage && !getPackageManager().queryIntentActivities(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH), 0).isEmpty();
+        }
+
+        @JavascriptInterface
+        public void listen(String lang) {
+            if (!ownPage || lang == null || !lang.matches("[a-zA-Z-]{2,10}")) return;
+            runOnUiThread(() -> startListen(lang));
+        }
+
+        @JavascriptInterface
+        public void stopListen() { }
+
+        @JavascriptInterface
+        public void cancelListen() { }
+
         /** Спросить сайт о новой версии; ответ придёт в игру через window.__updInfo. */
         @JavascriptInterface
         public void checkUpdate() {
+            if (!ownPage) return;
             new Thread(() -> {
                 JSONObject j = Upd.fetch();
-                if (j != null && j.optInt("versionCode") > Upd.code(MainActivity.this))
+                if (j != null && j.optInt("versionCode") > Upd.code(MainActivity.this) && isOurs(Uri.parse(j.optString("url"))))
                     evalJs("window.__updInfo&&__updInfo(" + j.toString() + ")");
             }).start();
         }
 
+        /** Открыть загрузку новой версии в браузере — установку подтверждает сам человек. */
         @JavascriptInterface
         public void installUpdate(String url) {
-            if (url == null || !url.startsWith("https://" + HOST + PATH)) return; // только наш сайт
-            new Thread(() -> downloadAndInstall(url)).start();
+            if (!ownPage || url == null || !isOurs(Uri.parse(url)) || !url.endsWith(".apk")) return;
+            runOnUiThread(() -> openOutside(Uri.parse(url)));
+            evalJs("window.__updState&&__updState('browser')");
         }
-
-        @JavascriptInterface
-        public boolean hasSpeech() { return SpeechRecognizer.isRecognitionAvailable(MainActivity.this); }
-
-        @JavascriptInterface
-        public void listen(String lang) { runOnUiThread(() -> startListen(lang)); }
-
-        @JavascriptInterface
-        public void stopListen() { runOnUiThread(() -> { if (sr != null) sr.stopListening(); }); }
-
-        @JavascriptInterface
-        public void cancelListen() { runOnUiThread(() -> killSr()); }
 
         @JavascriptInterface
         public void retry() { runOnUiThread(() -> web.loadUrl(START)); }
@@ -363,12 +294,15 @@ public class MainActivity extends Activity {
         /** Сохранить файл прогресса в «Загрузки». Возвращает true, если получилось. */
         @JavascriptInterface
         public boolean saveFile(String name, String text) {
+            if (!ownPage || name == null || text == null || text.length() > MAX_SAVE) return false;
             String safe = name.replaceAll("[^A-Za-z0-9._-]", "_");
+            if (!safe.endsWith(".json")) safe += ".json";
+            final String fn = safe;
             byte[] data = text.getBytes(StandardCharsets.UTF_8);
             try {
                 if (Build.VERSION.SDK_INT >= 29) {
                     ContentValues cv = new ContentValues();
-                    cv.put(MediaStore.MediaColumns.DISPLAY_NAME, safe);
+                    cv.put(MediaStore.MediaColumns.DISPLAY_NAME, fn);
                     cv.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
                     cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
                     Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
@@ -377,9 +311,9 @@ public class MainActivity extends Activity {
                 } else {
                     File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
                     if (dir == null) return false;
-                    try (FileOutputStream os = new FileOutputStream(new File(dir, safe))) { os.write(data); }
+                    try (FileOutputStream os = new FileOutputStream(new File(dir, fn))) { os.write(data); }
                 }
-                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Сохранено в «Загрузки»: " + safe, Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Сохранено в «Загрузки»: " + fn, Toast.LENGTH_LONG).show());
                 return true;
             } catch (Exception e) {
                 return false;
