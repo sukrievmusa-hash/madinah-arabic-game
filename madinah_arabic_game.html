@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<script>window.MK_BUILD="2026-12-02T19:50"</script>
+<script>window.MK_BUILD="2026-12-02T20:05"</script>
 <script>
 /* Анонимная статистика заходов для бота автора в Telegram: случайный id в браузере, без имён и IP.
    Этот кусок стоит в самом начале страницы, чтобы увидеть и тех, кто закрыл её, не дождавшись загрузки.
@@ -740,12 +740,17 @@ function updShow(){const b=document.getElementById('updBox');if(!b||!UPD||b.firs
   b.innerHTML='<div class="hupd"><span style="font-size:26px">🔔</span><div class="u"><b></b><small></small></div><button class="btn" id="updGo">Обновить</button></div>';
   b.querySelector('b').textContent='Доступна новая версия '+(UPD.versionName||'');
   b.querySelector('small').textContent=UPD.note||'Нажмите «Обновить» — приложение скачает и поставит её само';
-  b.querySelector('#updGo').onclick=()=>{try{AndroidApp.installUpdate(UPD.url)}catch(e){}window.__updState('progress',0)}}
+  if(UPD.old){b.querySelector('#updGo').textContent=UPD.v10?'Скачать':'Скачать и установить';b.querySelector('#updGo').onclick=()=>{location.href=UPD.url}}
+  else b.querySelector('#updGo').onclick=()=>{try{AndroidApp.installUpdate(UPD.url)}catch(e){}window.__updState('progress',0)}}
 window.__updInfo=j=>{UPD=j;updShow()};
 window.__updState=(t,p)=>{const g=document.getElementById('updGo'),n=document.querySelector('#updBox small');if(!g)return;
   const m={progress:['Скачиваю… '+(p||0)+'%',true,'Не закрывайте приложение'],perm:['Обновить',false,'Разрешите установку для этого приложения в открывшемся окне, вернитесь и нажмите «Обновить» ещё раз'],
     install:['Обновить',false,'Подтвердите установку в окне Android — игра откроется уже новой'],fail:['Обновить ещё раз',false,'Не получилось скачать. Проверьте интернет и попробуйте снова']}[t];
   if(!m)return;g.textContent=m[0];g.disabled=m[1];if(n)n.textContent=m[2]};
+/* Старые версии приложения (1.0, 1.1) обновлять сами не умеют — но игра грузится с сайта, поэтому баннер им показываем отсюда */
+if(/MedinskiyKursApp/.test(navigator.userAgent)&&window.AndroidApp&&!AndroidApp.versionCode){const v10=!AndroidApp.hasSpeech;
+  UPD={old:true,v10,versionName:'1.2',url:'https://github.com/sukrievmusa-hash/madinah-arabic-game/raw/main/app/medinskiy-kurs.apk',
+    note:v10?'Сначала сохраните прогресс (⚙ → в файл), удалите это приложение, затем скачайте и установите новое. Дальше оно будет обновляться само':'Скачайте и установите поверх — прогресс сохранится. Дальше приложение будет обновляться одной кнопкой'}}
 if(window.AndroidApp&&AndroidApp.isApp&&AndroidApp.checkUpdate){const ck=()=>{try{AndroidApp.checkUpdate()}catch(e){}};
   setTimeout(ck,3000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ck()})}
 let pwaPrompt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();pwaPrompt=e});
