@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<script>window.MK_BUILD="2026-12-02T20:45"</script>
+<script>window.MK_BUILD="2026-12-02T21:10"</script>
 <script>
 /* Анонимная статистика заходов для бота автора в Telegram: случайный id в браузере, без имён и IP.
    Этот кусок стоит в самом начале страницы, чтобы увидеть и тех, кто закрыл её, не дождавшись загрузки.
@@ -842,7 +842,7 @@ let FRESH=false;
 try{const raw=localStorage.getItem('madinah_v1');FRESH=!raw;S={...S,...JSON.parse(raw||'{}')}}catch(e){}
 if(!S.box||typeof S.box!=='object')S.box={};
 if(FRESH)S.les=1; // мягкий старт: урок 1 (картинки и звук), выбор урока остаётся за человеком
-const save=()=>{try{localStorage.setItem('madinah_v1',JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem('madinah_v1',JSON.stringify(S))}catch(e){}if(window.__cloudDirty)__cloudDirty()};
 const mastered=()=>WORDS.filter(w=>(S.box[w.ar]||0)>=4).length;
 
 /* ---------- озвучка ---------- */
@@ -1360,7 +1360,8 @@ function home(){stopAyah();DMODE=null;
   const pool=WORDS.filter(inLes),m=pool.filter(w=>(S.box[w.ar]||0)>=4).length,live=allLive().length;
   const ci=contInfo(),dn=dueWords().length;
   queueMicrotask(updShow);
-  app.innerHTML=`<div id="updBox"></div>${annHtml()}${offCard()}${welHtml()}
+  queueMicrotask(clCardBind);
+  app.innerHTML=`<div id="updBox"></div>${clCard()}${annHtml()}${offCard()}${welHtml()}
   <div class="htiles">
     <button class="ht" id="vids"><span class="hte">🎬</span><b>Видео</b><small>${vAll()} ${plUrok(vAll())}</small></button>
     <button class="ht" id="dict"><span class="hte">📒</span><b>Слова</b><small>${sl(DICT.length)}</small></button>
@@ -1507,12 +1508,88 @@ function bkRestore(o){for(const k in o.data){if(k.startsWith('madinah')&&typeof 
   // чтобы страница при уходе не записала поверх старое состояние
   try{if(o.data.madinah_v1)S=JSON.parse(o.data.madinah_v1)}catch(e){}try{if(o.data.madinah_ui)U=JSON.parse(o.data.madinah_ui)}catch(e){}
   setTimeout(()=>location.reload(),50)}
+/* ===== облачное сохранение по ключу (Supabase, проект mat-povtor, таблица madinah_sync) =====
+   Ключ — 12 случайных символов. Без входа через Google: Google не пускает вход во встроенных окнах приложений. */
+const CL={url:'https://lftfqoqnywdzasrxfqtn.supabase.co/rest/v1/rpc/',key:'sb_publishable_Rr9gttKoA_pIvAqm9LZENw_s3baZqqo'};
+const clGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const clSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,String(v))}catch(e){}};
+const clCode=()=>clGet('mkcloud');
+const clFmt=c=>(c||'').replace(/(.{4})(?=.)/g,'$1-');
+const clNorm=t=>(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const clOk=c=>/^[A-HJ-NP-Z2-9]{12}$/.test(c||'');
+function clNew(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=new Uint8Array(12);crypto.getRandomValues(b);return [...b].map(x=>A[x&31]).join('')}
+async function clRpc(fn,body,keep){const r=await fetch(CL.url+fn,{method:'POST',keepalive:!!keep,cache:'no-store',
+  headers:{'Content-Type':'application/json',apikey:CL.key},body:JSON.stringify(body)});if(!r.ok)throw new Error('cloud '+r.status);return r.json()}
+const clCount=o=>{try{return Object.keys(JSON.parse(o.data.madinah_v1||'{}').box||{}).length}catch(e){return 0}};
+let clTimer=null,clBusy=false;
+async function clPush(keep){const c=clCode();if(!clOk(c))return false;
+  if(clBusy){clearTimeout(clTimer);clTimer=setTimeout(()=>clPush(),3000);return false}clBusy=true;
+  try{const t=await clRpc('madinah_save',{p_code:c,p_data:bkData()},keep);clSet('mkcloud_t',t);clSet('mkcloud_dirty',null);clStatus();return true}
+  catch(e){clStatus('⚠️ Нет связи — сохраню, когда появится интернет');return false}finally{clBusy=false}}
+window.__cloudDirty=()=>{if(!clOk(clCode()))return;clSet('mkcloud_dirty','1');clearTimeout(clTimer);clTimer=setTimeout(()=>clPush(),15000)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&clGet('mkcloud_dirty'))clPush(true)});
+addEventListener('online',()=>{if(clGet('mkcloud_dirty'))clPush()});
+function clApply(o,t){clSet('mkcloud_t',t);clSet('mkcloud_dirty',null);bkRestore(o)}
+/* при запуске: если на другом устройстве сохранили позже — берём оттуда (при конфликте — где больше слов) */
+async function clSync(){const c=clCode();if(!clOk(c)||!navigator.onLine)return;
+  try{const r=await clRpc('madinah_load',{p_code:c});
+    if(!r||!r.data){await clPush();return}
+    const local=bkData(),srvNewer=r.t>(+clGet('mkcloud_t')||0),dirty=!!clGet('mkcloud_dirty');
+    if(srvNewer&&r.data.app==='madinah-arabic-game'&&r.data.data){
+      if(!dirty||clCount(r.data)>=clCount(local)){if(sessionStorage.getItem('mkcloud_ap')===String(r.t))return;sessionStorage.setItem('mkcloud_ap',String(r.t));clApply(r.data,r.t);return}}
+    if(dirty)await clPush()}catch(e){}}
+setTimeout(clSync,1500);
+function clStatus(msg){const el=document.getElementById('clst');if(!el)return;
+  if(msg){el.textContent=msg;return}const t=+clGet('mkcloud_t');
+  el.textContent=t?'✅ Сохранено в облаке: '+new Date(t).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'Ещё не сохранялось'}
+function clRender(){const box=document.getElementById('clbox');if(!box)return;const c=clCode();
+  if(clOk(c)){box.innerHTML=`<div class="suph">☁️ Облачное сохранение включено</div>
+    <div>Ваш ключ:</div><div dir="ltr" style="font:700 26px/1.2 var(--f-ui);letter-spacing:2px;user-select:all">${clFmt(c)}</div>
+    <div class="supnote">Запишите ключ или отправьте себе. По нему прогресс откроется на любом телефоне, планшете или в браузере. Прогресс сохраняется сам.</div>
+    <button class="btn" id="clcopy">📋 Скопировать ключ</button><button class="btn ghost" id="clnow">☁️ Сохранить сейчас</button>
+    <div class="supnote" id="clst"></div><button class="btn ghost sm" id="cloff">Отключить на этом устройстве</button>`;
+    clStatus();
+    $('#clcopy').onclick=()=>{const k=clFmt(c);const ok=()=>clStatus('Ключ скопирован ✓');
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(k).then(ok,()=>clStatus('Ключ: '+k));else clStatus('Ключ: '+k)};
+    $('#clnow').onclick=async()=>{clStatus('Сохраняю…');await clPush()};
+    $('#cloff').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Точно отключить? Запишите ключ!';return}
+      clSet('mkcloud',null);clSet('mkcloud_t',null);clSet('mkcloud_dirty',null);clRender()};
+    return}
+  box.innerHTML=`<div class="suph">☁️ Облачное сохранение</div>
+    <div class="supnote">Прогресс будет храниться в интернете по личному ключу — не пропадёт, даже если удалить приложение или сменить телефон.</div>
+    <button class="btn" id="clon">☁️ Включить</button>
+    <div class="supnote" style="margin-top:6px">Уже есть ключ с другого устройства?</div>
+    <input id="clin" class="vq" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" style="font:600 20px var(--f-ui);letter-spacing:2px;text-align:center">
+    <button class="btn ghost" id="clgo">Войти по ключу</button><div class="supnote" id="clst"></div>`;
+  $('#clon').onclick=async e=>{const b=e.currentTarget;b.disabled=true;clStatus('Создаю ключ…');const k=clNew();clSet('mkcloud',k);
+    if(await clPush()){clRender()}else{clSet('mkcloud',null);b.disabled=false;clStatus('❌ Нет связи с интернетом. Попробуйте ещё раз')}};
+  $('#clin').oninput=()=>{const g=$('#clgo');delete g.dataset.sure;g._r=null;g.textContent='Войти по ключу'};
+  $('#clgo').onclick=async e=>{const b=e.currentTarget,k=clNorm($('#clin').value);
+    if(b.dataset.sure&&b._r){clSet('mkcloud',k);clApply(b._r.data,b._r.t);return}
+    if(!clOk(k)){clStatus('❌ Ключ — 12 букв и цифр, например ABCD-EFGH-2345');return}
+    clStatus('Ищу…');try{const r=await clRpc('madinah_load',{p_code:k});
+      if(!r||!r.data||!r.data.data){clStatus('❌ Такой ключ не найден. Проверьте буквы');return}
+      b._r=r;b.dataset.sure='1';b.textContent='Точно загрузить';
+      clStatus(`Найден прогресс: ${sl(clCount(r.data))}. Нажмите ещё раз — прогресс на этом устройстве заменится.`)}
+    catch(x){clStatus('❌ Нет связи с интернетом')}};
+}
+/* подсказка на главной: один раз, когда уже есть что терять */
+const CLH_KEY='mkcloud_hint';
+function clCard(){try{if(clOk(clCode())||localStorage.getItem(CLH_KEY)||Object.keys(S.box).length<5)return ''}catch(e){return ''}
+  return `<section class="hann" id="clh"><button class="hanx" id="clhx" aria-label="Закрыть">✕</button>
+  <h2>☁️ Не потеряйте прогресс</h2><p>Включите облачное сохранение — прогресс останется, даже если удалить приложение или сменить телефон.</p>
+  <div class="hanb"><button class="btn sm" id="clhgo">Включить</button></div></section>`}
+function clCardBind(){const x=document.getElementById('clhx');if(!x)return;
+  x.onclick=()=>{clSet(CLH_KEY,'1');const a=document.getElementById('clh');if(a)a.remove()};
+  document.getElementById('clhgo').onclick=()=>{clSet(CLH_KEY,'1');backupScreen()}}
 function backupScreen(){
   closeSettings();setKeys(null);R=null;
   const learned=Object.keys(S.box).filter(k=>S.box[k]>=4).length,met=Object.keys(S.box).length;
   app.innerHTML=`<div class="top"><button class="back" id="bk">← Назад</button></div>
   <h1>💾 Сохранить прогресс</h1>
-  <p class="sub">Прогресс хранится только в этом браузере. Сохраните его, чтобы не потерять при очистке браузера или перенести на другой телефон или планшет.</p>
+  <p class="sub">Без сохранения прогресс хранится только на этом устройстве. Включите облако — и он не потеряется.</p>
+  <div class="supbox" style="gap:10px;margin-bottom:16px" id="clbox"></div>
+  <h2 class="ph">Или файлом / кодом</h2>
   <div class="supbox" style="gap:10px"><div class="suph">Сейчас: встречались ${sl(met)}, знаете уверенно ${learned}</div>
   <button class="btn" id="bkfile">💾 Скачать файл прогресса</button>
   <button class="btn ghost" id="bkcopy">📋 Скопировать код</button>
@@ -1523,7 +1600,7 @@ function backupScreen(){
   <textarea id="bktxt" class="vq" rows="3" placeholder="или вставьте код сюда" style="margin-top:10px;width:100%;resize:vertical;font-family:var(--f-ui)"></textarea>
   <button class="btn" id="bkgo" style="margin-top:8px">Восстановить из кода</button>
   <div class="mic-note" id="bkres" style="text-align:left"></div>`;
-  $('#bk').onclick=home;
+  $('#bk').onclick=home;clRender();
   const note=t=>{$('#bknote').textContent=t};
   $('#bkfile').onclick=()=>{if(IS_APK){const ok=AndroidApp.saveFile(`medinskiy-kurs-progress-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(bkData()));note(ok?'Файл сохранён в «Загрузки» ✓':'Не получилось сохранить — скопируйте код');return}
     try{const b=new Blob([JSON.stringify(bkData())],{type:'application/json'}),a=document.createElement('a');
