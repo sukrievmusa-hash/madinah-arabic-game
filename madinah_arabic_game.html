@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<script>window.MK_BUILD="2026-12-02T18:20"</script>
+<script>window.MK_BUILD="2026-12-02T19:50"</script>
 <script>
 /* Анонимная статистика заходов для бота автора в Telegram: случайный id в браузере, без имён и IP.
    Этот кусок стоит в самом начале страницы, чтобы увидеть и тех, кто закрыл её, не дождавшись загрузки.
@@ -509,6 +509,7 @@ div.ab{cursor:default}
 .hapk small{display:block;font-size:var(--t-xs);opacity:.92;margin-top:2px}
 .hapk .hag{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.22);font-size:18px;font-weight:700}
 .hapk:active{transform:scale(.98)}
+.hupd{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 14px;border:2px solid var(--c-accent);border-radius:var(--r-m);background:var(--c-paper);color:var(--c-ink)}.hupd .u{flex:1;min-width:0}.hupd b{display:block;font-size:var(--t-l)}.hupd small{display:block;font-size:var(--t-xs);margin-top:2px}.hupd .btn{flex:none;min-height:44px}
 .hann{position:relative;margin:0 0 12px;padding:14px 44px 14px 14px;border:1.5px solid var(--c-accent);border-radius:var(--r-m);background:var(--c-paper);color:var(--c-ink)}
 .hann h2{margin:0 0 6px;font-size:var(--t-l)}
 .hann p{margin:0 0 6px;font-size:var(--t-m);line-height:1.45}
@@ -733,6 +734,20 @@ if(PWA_OK)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js')
         if(m){rd.cancel();if(m[1]!==window.MK_BUILD)go(m[1]);return}}
       rd.cancel()}catch(e){}}
   setTimeout(chk,4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})();
+/* Обновление приложения (APK): баннер на главной + кнопка «Обновить» — скачивает и ставит новую версию */
+let UPD=null;
+function updShow(){const b=document.getElementById('updBox');if(!b||!UPD||b.firstChild)return;
+  b.innerHTML='<div class="hupd"><span style="font-size:26px">🔔</span><div class="u"><b></b><small></small></div><button class="btn" id="updGo">Обновить</button></div>';
+  b.querySelector('b').textContent='Доступна новая версия '+(UPD.versionName||'');
+  b.querySelector('small').textContent=UPD.note||'Нажмите «Обновить» — приложение скачает и поставит её само';
+  b.querySelector('#updGo').onclick=()=>{try{AndroidApp.installUpdate(UPD.url)}catch(e){}window.__updState('progress',0)}}
+window.__updInfo=j=>{UPD=j;updShow()};
+window.__updState=(t,p)=>{const g=document.getElementById('updGo'),n=document.querySelector('#updBox small');if(!g)return;
+  const m={progress:['Скачиваю… '+(p||0)+'%',true,'Не закрывайте приложение'],perm:['Обновить',false,'Разрешите установку для этого приложения в открывшемся окне, вернитесь и нажмите «Обновить» ещё раз'],
+    install:['Обновить',false,'Подтвердите установку в окне Android — игра откроется уже новой'],fail:['Обновить ещё раз',false,'Не получилось скачать. Проверьте интернет и попробуйте снова']}[t];
+  if(!m)return;g.textContent=m[0];g.disabled=m[1];if(n)n.textContent=m[2]};
+if(window.AndroidApp&&AndroidApp.isApp&&AndroidApp.checkUpdate){const ck=()=>{try{AndroidApp.checkUpdate()}catch(e){}};
+  setTimeout(ck,3000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)ck()})}
 let pwaPrompt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();pwaPrompt=e});
 const pwaInstalled=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let offBusy=false;
@@ -1337,7 +1352,8 @@ function home(){stopAyah();DMODE=null;
   setKeys(null);R=null;if(typeof ytStop==='function')ytStop();try{speechSynthesis.cancel();if(window._a)window._a.pause()}catch(e){}
   const pool=WORDS.filter(inLes),m=pool.filter(w=>(S.box[w.ar]||0)>=4).length,live=allLive().length;
   const ci=contInfo(),dn=dueWords().length;
-  app.innerHTML=`${annHtml()}${offCard()}${welHtml()}
+  queueMicrotask(updShow);
+  app.innerHTML=`<div id="updBox"></div>${annHtml()}${offCard()}${welHtml()}
   <div class="htiles">
     <button class="ht" id="vids"><span class="hte">🎬</span><b>Видео</b><small>${vAll()} ${plUrok(vAll())}</small></button>
     <button class="ht" id="dict"><span class="hte">📒</span><b>Слова</b><small>${sl(DICT.length)}</small></button>
