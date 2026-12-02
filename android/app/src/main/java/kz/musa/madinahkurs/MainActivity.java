@@ -1,15 +1,20 @@
 package kz.musa.madinahkurs;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -24,10 +29,14 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 
 /**
  * Приложение «Мединский курс»: показывает игру с сайта.
@@ -38,12 +47,15 @@ public class MainActivity extends Activity {
     static final String PATH = "/madinah-arabic-game/";
     static final String START = "https://" + HOST + PATH + "madinah_arabic_game.html";
     static final int PICK_FILE = 7;
+    static final int REQ_MIC = 8;
 
     WebView web;
     FrameLayout root;
     View fullView;
     WebChromeClient.CustomViewCallback fullCb;
     ValueCallback<Uri[]> fileCb;
+    SpeechRecognizer sr;      // встроенное распознавание речи Android (в WebView своего нет)
+    String pendingLang;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -151,11 +163,80 @@ public class MainActivity extends Activity {
         });
     }
 
+
+    // ---------- голосовой ввод: игре в WebView нужен свой «слух», его даёт Android ----------
+    void js(String type, String json) {
+        web.evaluateJavascript("window.__nsr&&window.__nsr('" + type + "'," + json + ")", null);
+    }
+
+    void startListen(String lang) {
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingLang = lang;
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC); // окно «Разрешить» — один раз
+            return;
+        }
+        killSr();
+        sr = SpeechRecognizer.createSpeechRecognizer(this);
+        sr.setRecognitionListener(new RecognitionListener() {
+            public void onReadyForSpeech(Bundle b) { js("ready", "null"); }
+            public void onBeginningOfSpeech() { js("speech", "null"); }
+            public void onRmsChanged(float v) { }
+            public void onBufferReceived(byte[] b) { }
+            public void onEndOfSpeech() { js("speechend", "null"); }
+            public void onPartialResults(Bundle b) { }
+            public void onEvent(int t, Bundle b) { }
+            public void onError(int e) { js("error", JSONObject.quote(errName(e))); }
+            public void onResults(Bundle b) {
+                ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                js("result", new JSONArray(r == null ? new ArrayList<String>() : r).toString());
+            }
+        });
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
+        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+        i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+        sr.startListening(i);
+    }
+
+    static String errName(int e) {
+        switch (e) {
+            case SpeechRecognizer.ERROR_NO_MATCH: return "nomatch";
+            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: return "no-speech";
+            case SpeechRecognizer.ERROR_NETWORK:
+            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
+            case SpeechRecognizer.ERROR_SERVER: return "network";
+            case SpeechRecognizer.ERROR_AUDIO: return "audio-capture";
+            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: return "not-allowed";
+            case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: return "audio-capture";
+            case 12: case 13: return "language-not-supported"; // ERROR_LANGUAGE_NOT_SUPPORTED / UNAVAILABLE (API 31)
+            default: return "error-" + e;
+        }
+    }
+
+    void killSr() {
+        if (sr != null) { try { sr.cancel(); sr.destroy(); } catch (Exception ignored) { } sr = null; }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        if (req == REQ_MIC) {
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED && pendingLang != null) startListen(pendingLang);
+            else js("error", "\"not-allowed\"");
+            pendingLang = null;
+            return;
+        }
+        super.onRequestPermissionsResult(req, perms, res);
+    }
+
+    @Override
+    protected void onDestroy() { killSr(); super.onDestroy(); }
+
     @Override
     protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
 
     @Override
-    protected void onPause() { super.onPause(); web.onPause(); }
+    protected void onPause() { super.onPause(); web.onPause(); killSr(); }
 
     @Override
     protected void onResume() { super.onResume(); web.onResume(); }
@@ -163,6 +244,18 @@ public class MainActivity extends Activity {
     class Bridge {
         @JavascriptInterface
         public boolean isApp() { return true; }
+
+        @JavascriptInterface
+        public boolean hasSpeech() { return SpeechRecognizer.isRecognitionAvailable(MainActivity.this); }
+
+        @JavascriptInterface
+        public void listen(String lang) { runOnUiThread(() -> startListen(lang)); }
+
+        @JavascriptInterface
+        public void stopListen() { runOnUiThread(() -> { if (sr != null) sr.stopListening(); }); }
+
+        @JavascriptInterface
+        public void cancelListen() { runOnUiThread(() -> killSr()); }
 
         @JavascriptInterface
         public void retry() { runOnUiThread(() -> web.loadUrl(START)); }

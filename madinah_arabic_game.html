@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<script>window.MK_BUILD="2026-12-02T13:58"</script>
+<script>window.MK_BUILD="2026-12-02T18:20"</script>
 <script>
 /* Анонимная статистика заходов для бота автора в Telegram: случайный id в браузере, без имён и IP.
    Этот кусок стоит в самом начале страницы, чтобы увидеть и тех, кто закрыл её, не дождавшись загрузки.
@@ -1119,8 +1119,24 @@ function vGram(q){
 }
 
 /* ===== ГОЛОСОВОЙ ВВОД (webkitSpeechRecognition, ar-AE) ===== */
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const IN_APP = /; wv\)|FBAN|FBAV|Instagram|Telegram|Line\/|MicroMessenger|Snapchat|TikTok/i.test(navigator.userAgent);
+/* В приложении (APK) браузерного распознавания речи нет — берём встроенное в Android (мост AndroidApp).
+   NativeSR повторяет интерфейс SpeechRecognition, остальной код игры не меняется. */
+const NATIVE_SR=!!(window.AndroidApp&&AndroidApp.hasSpeech&&AndroidApp.hasSpeech());
+let _nsrCur=null;
+class NativeSR{
+  constructor(){this.lang='ar-SA';this._ended=false}
+  start(){if(_nsrCur&&_nsrCur!==this)try{_nsrCur.abort()}catch(e){}_nsrCur=this;this._ended=false;AndroidApp.listen(this.lang||'ar-SA')}
+  stop(){AndroidApp.stopListen()}
+  abort(){this._ended=true;AndroidApp.cancelListen()}
+}
+window.__nsr=(t,d)=>{const r=_nsrCur;if(!r||r._ended)return;const call=(n,e)=>{try{if(r[n])r[n](e||{})}catch(x){}};
+  if(t==='ready'){call('onstart');call('onaudiostart')}
+  else if(t==='speech')call('onspeechstart');
+  else if(t==='speechend')call('onspeechend');
+  else if(t==='result'){r._ended=true;if(d&&d.length){call('onresult',{resultIndex:0,results:[d.map(x=>({transcript:x}))]})}else call('onnomatch');call('onend')}
+  else if(t==='error'){r._ended=true;if(d==='nomatch')call('onnomatch');else call('onerror',{error:d});call('onend')}};
+const SR = NATIVE_SR ? NativeSR : (window.SpeechRecognition || window.webkitSpeechRecognition);
+const IN_APP = !NATIVE_SR && /; wv\)|FBAN|FBAV|Instagram|Telegram|Line\/|MicroMessenger|Snapchat|TikTok/i.test(navigator.userAgent);
 const norm = s => strip(s).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^ء-ي\s]/g,'').trim();
 function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
   for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
@@ -1129,7 +1145,7 @@ function heard(alts,word){const w=norm(word).replace(/^ال/,'');
 
 /* Единый запуск микрофона: сначала явный запрос разрешения, потом распознавание.
    ui = { state(имя, текст), result(варианты), fail(текст), end() } */
-let micBusy=false,micState='unknown',micAsked=false;
+let micBusy=false,micState=NATIVE_SR?'granted':'unknown',micAsked=false; // в приложении разрешение запрашивает Android сам
 const EMBED=window.self!==window.top;
 function denyText(e,html){
   if(e&&e.name==='NotFoundError')return 'Микрофон не найден. Подключите микрофон и попробуйте снова.';
@@ -1155,7 +1171,7 @@ let srLang=(()=>{try{return localStorage.getItem('madinah_srlang')||SR_LANGS[0]}
 async function voiceListen(ui,_tries=0){
   if(micBusy)return null;
   if(!SR){ui.fail(SAMSUNG?'Браузер Samsung Internet не распознаёт речь. Откройте игру в Chrome — или продиктуйте ответ с клавиатуры ниже.':'Этот браузер не умеет распознавать речь. Откройте игру в Chrome — или продиктуйте ответ с клавиатуры ниже.');return null}
-  if(IN_APP){ui.fail('Игра открыта внутри другого приложения — здесь микрофон заблокирован. Откройте ссылку в Chrome.');return null}
+  if(IN_APP){ui.fail('Игра открыта внутри другого приложения — здесь микрофон заблокирован. Откройте ссылку в Chrome — или продиктуйте ответ с клавиатуры ниже. (Если это наше приложение — обновите его до последней версии.)');return null}
   micBusy=true;
   if(micState!=='granted'&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
     ui.state('ask','🔔 Разрешите доступ к микрофону в окне браузера…');
@@ -1180,7 +1196,7 @@ async function voiceListen(ui,_tries=0){
       return voiceListen(ui,_tries+1)}
     got=true;
     ui.fail(c==='not-allowed'||c==='service-not-allowed'
-      ?(location.protocol==='file:'?'Браузер блокирует распознавание на локальном файле. Откройте игру по ссылке https://.'
+      ?(NATIVE_SR?'Микрофон запрещён для приложения. Настройки Android → Приложения → Мединский курс → Разрешения → Микрофон → «Разрешить».':location.protocol==='file:'?'Браузер блокирует распознавание на локальном файле. Откройте игру по ссылке https://.'
         :'Распознавание речи выключено. Android: Настройки → Google → «Голосовой ввод» (или приложение Google) должно быть включено и иметь доступ к микрофону.')
       :c==='no-speech'?'Ничего не услышал. Нажмите кнопку и начинайте говорить сразу.'
       :c==='audio-capture'?'Микрофон занят другим приложением или не найден.'
