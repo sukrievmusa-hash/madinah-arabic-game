@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<script>window.MK_BUILD="2026-12-02T22:50"</script>
+<script>window.MK_BUILD="2026-12-19T10:30"</script>
 <script>
 /* Анонимная статистика заходов для бота автора в Telegram: случайный id в браузере, без имён и IP.
    Этот кусок стоит в самом начале страницы, чтобы увидеть и тех, кто закрыл её, не дождавшись загрузки.
@@ -1343,25 +1343,13 @@ function welHtml(){if(!WEL_SHOW)return '';return `<details class="hwel" id="hwel
 function welBind(){const d=$('#hwel');if(!d)return;
   d.addEventListener('toggle',()=>{if(!d.open){WEL_SHOW=false;d.remove()}});
   $('#hwgo').onclick=()=>{WEL_SHOW=false;video(1)}}
-/* ===== объявление «Хочу сделать в виде приложения» ===== */
-const ANN_KEY='madinah_appann';
-function annHtml(){try{if(localStorage.getItem(ANN_KEY))return ''}catch(e){}
-  return `<section class="hann" id="hann" aria-label="Объявление">
-  <button class="hanx" id="hannx" aria-label="Закрыть объявление">✕</button>
-  <h2>📱 Хочу сделать в виде приложения</h2>
-  <p>Чтобы выложить игру в Google Play, нужно собрать <b>$25</b> и найти <b>15 тестировщиков</b>.</p>
-  <p>Хотите помочь — станьте тестировщиком или поддержите автора.</p>
-  <div class="hanb"><a class="btn sm" href="https://wa.me/77075269442?text=${encodeURIComponent('Ассаляму алейкум! Хочу стать тестировщиком приложения «Мединский курс».')}" target="_blank" rel="noopener">🙋 Стать тестировщиком</a><button class="btn ghost sm" id="hanh">💛 Поддержать</button></div></section>`}
-function annBind(){const x=$('#hannx');if(!x)return;
-  x.onclick=()=>{try{localStorage.setItem(ANN_KEY,'1')}catch(e){}const a=$('#hann');if(a)a.remove()};
-  $('#hanh').onclick=()=>window.support('donate')}
 function home(){stopAyah();DMODE=null;
   setKeys(null);R=null;if(typeof ytStop==='function')ytStop();try{speechSynthesis.cancel();if(window._a)window._a.pause()}catch(e){}
   const pool=WORDS.filter(inLes),m=pool.filter(w=>(S.box[w.ar]||0)>=4).length,live=allLive().length;
   const ci=contInfo(),dn=dueWords().length;
   queueMicrotask(updShow);
   queueMicrotask(clCardBind);
-  app.innerHTML=`<div id="updBox"></div>${clCard()}${annHtml()}${offCard()}${welHtml()}
+  app.innerHTML=`<div id="updBox"></div>${clCard()}${offCard()}${welHtml()}
   <div class="htiles">
     <button class="ht" id="vids"><span class="hte">🎬</span><b>Видео</b><small>${vAll()} ${plUrok(vAll())}</small></button>
     <button class="ht" id="dict"><span class="hte">📒</span><b>Слова</b><small>${sl(DICT.length)}</small></button>
@@ -1384,7 +1372,6 @@ function home(){stopAyah();DMODE=null;
   <div class="hspace hspace2"></div>
   <div class="hbar"><div class="hbi"><button class="hdue2${dn?'':' idle'}" id="hdue"><span class="hde">🔁</span><span class="hdt"><b>Повторить, что не знаю</b><small id="hduen">${dn?'где ошибался и что пора освежить':'появится после первых заданий'}</small></span>${dn?`<span class="dueb">${dn}</span>`:''}</button><button class="hgo" id="hgo"><span class="hgt"><b>${ci?'Продолжить':'Начать урок 1'}</b><small>${ci?`${ci.t} · ${ci.d}`:'Видео и задания'}</small></span><span class="hgp">▶</span></button></div></div>
   `;
-  annBind();
   $('#hgo').onclick=()=>{if(ci)ci.go();else video(1)};
   $('#hsrc').onclick=()=>sources();
   $('#dict').onclick=()=>dict();
